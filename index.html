@@ -91,18 +91,20 @@ $('#audioFile').onchange=e=>{let files=[...e.target.files];if(!files.length)retu
 $('#fadeSeconds').oninput=e=>$('#fadeLabel').textContent=e.target.value+' SEC';
 document.querySelectorAll('.song').forEach(s=>s.onclick=()=>{if(!loadSong(s,false)){updateTrackUI(s);currentSongElement=s;loaded=false;audio.pause();$('#status').textContent='LOAD MATCHING AUDIO FILES';duration=Number(s.dataset.duration)||180;current=0;update()}});
 const DHUN_PARTY_MIX=[
- {title:'Aaj Ki Raat',artist:'Madhubanti Bagchi, Divya Kumar, Sachin-Jigar',duration:218},
- {title:'Tauba Tauba',artist:'Karan Aujla',duration:210},
- {title:'What Jhumka?',artist:'Arijit Singh, Jonita Gandhi',duration:210},
- {title:'Kala Chashma',artist:'Amar Arshi, Badshah, Neha Kakkar',duration:187},
- {title:'Kar Gayi Chull',artist:'Badshah, Amaal Mallik, Fazilpuria, Sukriti Kakar, Neha Kakkar',duration:197},
- {title:'Abhi Toh Party Shuru Hui Hai',artist:'Badshah, Aastha Gill',duration:205},
+ {title:'Made in India',artist:'Alisha Chinai',duration:270},
+ {title:'Ishq Tera Tadapave',artist:'Sukhbir',duration:240},
+ {title:'Tunak Tunak Tun',artist:'Daler Mehndi',duration:250},
  {title:'Badtameez Dil',artist:'Benny Dayal, Shefali Alvares',duration:240},
  {title:'Nashe Si Chadh Gayi',artist:'Arijit Singh',duration:235},
- {title:'Morni Banke',artist:'Guru Randhawa, Neha Kakkar',duration:210},
+ {title:'Kar Gayi Chull',artist:'Badshah, Amaal Mallik, Fazilpuria, Sukriti Kakar, Neha Kakkar',duration:197},
+ {title:'Kala Chashma',artist:'Amar Arshi, Badshah, Neha Kakkar',duration:187},
+ {title:'Aankh Marey',artist:'Neha Kakkar, Mika Singh, Kumar Sanu',duration:180},
+ {title:'What Jhumka?',artist:'Arijit Singh, Jonita Gandhi',duration:210},
+ {title:'Tauba Tauba',artist:'Karan Aujla',duration:210},
+ {title:'Aaj Ki Raat',artist:'Madhubanti Bagchi, Divya Kumar, Sachin-Jigar',duration:218},
+ {title:'Abhi Toh Party Shuru Hui Hai',artist:'Badshah, Aastha Gill',duration:205},
  {title:'London Thumakda',artist:'Labh Janjua, Sonu Kakkar, Neha Kakkar',duration:211},
- {title:'Gallan Goodiyaan',artist:'Yashita Sharma, Manish Kumar Tipu, Farhan Akhtar, Shankar Mahadevan, Sukhwinder Singh',duration:285},
- {title:'Aankh Marey',artist:'Neha Kakkar, Mika Singh, Kumar Sanu',duration:180}
+ {title:'Gallan Goodiyaan',artist:'Yashita Sharma, Manish Kumar Tipu, Farhan Akhtar, Shankar Mahadevan, Sukhwinder Singh',duration:285}
 ];
 function loadCuratedMix(){const q=$('#queue');q.innerHTML='';DHUN_PARTY_MIX.forEach((t,i)=>{let el=document.createElement('div');el.className='song'+(i===0?' selected':'');el.dataset.title=t.title;el.dataset.artist=t.artist;el.dataset.duration=t.duration;let thumb=document.createElement('div');thumb.className='thumb '+['s1','s2','s3','s4'][i%4];thumb.textContent=t.title[0];let info=document.createElement('div');info.className='song-info';let b=document.createElement('b');b.textContent=t.title;let sm=document.createElement('small');sm.textContent=t.artist;info.append(b,sm);let d=document.createElement('span');d.className='duration';d.textContent=fmt(t.duration);el.append(thumb,info,d);el.onclick=()=>{if(!loadSong(el,false)){updateTrackUI(el);currentSongElement=el;loaded=false;audio.pause();$('#status').textContent='LOAD MATCHING AUDIO FILES';duration=Number(el.dataset.duration)||180;current=0;update()}};q.append(el)});currentSongElement=q.firstElementChild;updateTrackUI(currentSongElement);if(!loadSong(currentSongElement,false))$('#status').textContent='LOAD MATCHING AUDIO FILES';toast('DHUN Party Mix loaded · 12 tracks');}
 function parseCSV(text){let rows=[],row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){let ch=text[i],next=text[i+1];if(ch==='"'&&quoted&&next==='"'){cell+='"';i++}else if(ch==='"'){quoted=!quoted}else if(ch===','&&!quoted){row.push(cell);cell=''}else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=''}else cell+=ch}row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows}
