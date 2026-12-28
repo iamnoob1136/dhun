@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DHUN — Feel the moment</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,500&display=swap');
+:root{--bg:#11120f;--panel:#191b17;--panel2:#20231d;--line:#30342b;--lime:#d9ff55;--ivory:#f1f0e8;--muted:#929688;--sage:#aab49a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 72% -15%,#30391d 0,transparent 38%),var(--bg);color:var(--ivory);font-family:'DM Sans',sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0} .app{max-width:1440px;margin:auto;padding:24px 38px 120px}
+.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0 22px}
+.brand{font-size:25px;letter-spacing:-1.8px;font-weight:800}.brand span{color:var(--lime)}.tag{font:10px 'DM Mono';letter-spacing:2px;color:var(--muted);margin-left:12px}
+.nav{display:flex;gap:30px;color:var(--muted);font-size:13px}.nav a{color:inherit;text-decoration:none}.nav a.active{color:var(--ivory)}
+.topright{display:flex;align-items:center;gap:12px}.live{font:10px 'DM Mono';letter-spacing:1px;color:var(--lime);border:1px solid #59652d;padding:8px 11px;border-radius:30px}
+.upload{background:var(--lime);color:#171a0e;padding:11px 16px;border-radius:7px;font-weight:700;font-size:12px}
+.hero{display:flex;justify-content:space-between;align-items:end;padding:48px 0 30px}.eyebrow{font:10px 'DM Mono';letter-spacing:2px;color:var(--lime);text-transform:uppercase}.hero h1{font-size:clamp(42px,6vw,76px);line-height:.96;letter-spacing:-5px;margin:14px 0 12px;font-weight:600}.hero h1 i{font-family:'Playfair Display';font-weight:500;color:var(--lime)}.hero p{color:var(--muted);font-size:14px;margin:0;max-width:430px;line-height:1.6}.hero-right{text-align:right;color:var(--muted);font:10px 'DM Mono';line-height:1.8}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);gap:18px}
+.card{background:linear-gradient(145deg,#1b1e18,#151712);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.player{padding:24px 25px 20px}.player-head{display:flex;justify-content:space-between;align-items:center}.section-label{font:10px 'DM Mono';letter-spacing:1.8px;color:var(--muted);text-transform:uppercase}.pill{font:10px 'DM Mono';color:var(--lime);background:#2a3219;border:1px solid #47552a;border-radius:20px;padding:7px 10px}
+.track{display:flex;align-items:center;gap:18px;margin:24px 0 21px}.art{width:94px;height:94px;flex:none;border-radius:9px;background:linear-gradient(145deg,#8a9c46,#29351a 55%,#111);position:relative;overflow:hidden;display:grid;place-items:center}.art:before{content:'';position:absolute;width:70px;height:70px;border:1px solid #d9ff5570;border-radius:50%;box-shadow:0 0 0 9px #d9ff5520,0 0 0 19px #d9ff5510}.art:after{content:'D';font:italic 52px 'Playfair Display';color:#efffc2;z-index:1}.track h2{font-size:25px;letter-spacing:-1px;margin:0 0 6px}.track p{margin:0;color:var(--muted);font-size:12px}.track-meta{margin-left:auto;text-align:right;font:10px 'DM Mono';color:var(--muted);line-height:2}
+.wave-wrap{background:#12140f;border:1px solid #2a2e24;border-radius:9px;padding:15px 14px 12px;position:relative}.wave-top{display:flex;justify-content:space-between;font:10px 'DM Mono';color:var(--muted);margin-bottom:12px}.wave{height:112px;width:100%;display:block;cursor:pointer}.markers{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.marker{font:10px 'DM Mono';padding:8px 11px;border-radius:5px;border:1px solid #383d30;color:#adb3a1;background:#1b1e18}.marker.active{background:var(--lime);color:#171a0e;border-color:var(--lime);font-weight:500}
+.timeline{display:flex;justify-content:space-between;font:10px 'DM Mono';color:var(--muted);margin-top:9px}.controls{display:flex;align-items:center;justify-content:space-between;margin-top:20px}.control-left{display:flex;align-items:center;gap:12px}.play{width:48px;height:48px;border-radius:50%;background:var(--lime);color:#16190e;font-size:17px;display:grid;place-items:center}.small{width:35px;height:35px;border:1px solid var(--line);background:#20231d;color:var(--ivory);border-radius:50%}.controls-note{font:10px 'DM Mono';color:var(--muted)}
+.side{padding:22px}.side-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.side-head h3{font-size:15px;margin:0}.textbtn{font:10px 'DM Mono';color:var(--lime);background:none}.queue{display:flex;flex-direction:column;gap:2px}.song{display:flex;align-items:center;gap:12px;padding:11px 8px;border-radius:8px;cursor:pointer}.song:hover,.song.selected{background:#25291e}.thumb{width:42px;height:42px;border-radius:6px;display:grid;place-items:center;font:italic 21px 'Playfair Display';color:#fff;flex:none}.s1{background:linear-gradient(135deg,#b35d39,#44251e)}.s2{background:linear-gradient(135deg,#a58e4d,#3a3b21)}.s3{background:linear-gradient(135deg,#5a6d9d,#1e2b4b)}.s4{background:linear-gradient(135deg,#8c4e73,#3b1f35)}.song-info{min-width:0;flex:1}.song-info b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.song-info small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.duration{font:10px 'DM Mono';color:var(--muted)}
+.lower{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-top:18px}.feature{padding:22px 24px;min-height:178px;position:relative;overflow:hidden}.feature h3{font-size:20px;letter-spacing:-.7px;margin:12px 0 7px}.feature p{font-size:12px;line-height:1.6;color:var(--muted);max-width:400px;margin:0}.feature .orb{position:absolute;width:145px;height:145px;border:1px solid #d9ff5540;border-radius:50%;right:25px;top:25px;box-shadow:0 0 0 17px #d9ff5508,0 0 0 35px #d9ff5505}.feature .orb:after{content:'';position:absolute;inset:35px;border-radius:50%;background:radial-gradient(circle,#d9ff5540,transparent 70%)}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#171914ed;backdrop-filter:blur(18px);border-top:1px solid var(--line);z-index:4}.bottom-inner{max-width:1440px;margin:auto;padding:12px 38px;display:flex;align-items:center;gap:18px}.mini-art{width:38px;height:38px;border-radius:5px;background:linear-gradient(135deg,#8a9c46,#29351a);display:grid;place-items:center;font:italic 22px 'Playfair Display'}.mini-info{min-width:150px}.mini-info b{font-size:11px;display:block}.mini-info small{font-size:10px;color:var(--muted)}.mini-play{background:none;color:var(--lime);font-size:18px}.progress{height:3px;background:#3a3e32;flex:1;border-radius:4px;overflow:hidden}.progress span{display:block;height:100%;width:0;background:var(--lime)}.bottom-time{font:10px 'DM Mono';color:var(--muted)}.hint{font:10px 'DM Mono';color:var(--muted);margin-left:auto}
+input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;background:#e0ff69;color:#15170e;padding:12px 16px;border-radius:7px;font-size:12px;font-weight:600;opacity:0;transform:translateY(8px);transition:.25s;z-index:9}.toast.show{opacity:1;transform:none}
+@media(max-width:850px){.app{padding:18px 17px 110px}.nav{display:none}.hero{padding:35px 0 24px}.hero-right{display:none}.grid{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.bottom-inner{padding:10px 15px}.hint{display:none}.track-meta{display:none}}
+@media(max-width:420px){.player{padding:17px}.track h2{font-size:21px}.art{width:76px;height:76px}.bottom-time{display:none}.hero h1{letter-spacing:-3px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div><span class="brand">dhun<span>.</span></span><span class="tag">FEEL THE MOMENT</span></div>
+  <nav class="nav"><a class="active" href="#">Discover</a><a href="#player">The player</a><a href="#rooms">Party rooms</a></nav>
+  <div class="topright"><span class="live">● SOUND ON</span><label class="upload" for="audioFile">＋ LOAD YOUR TRACK</label><input id="audioFile" type="file" accept="audio/*"></div>
+</header>
+<section class="hero">
+ <div><div class="eyebrow">A new way to hear the hits</div><h1>Skip to the <i>feeling.</i></h1><p>Full tracks, unforgettable hooks, and the moments that make everyone get up. Your music, your moment.</p></div>
+ <div class="hero-right">BOLLYWOOD / DESI / GLOBAL<br>CURATED FOR THE ROOM</div>
+</section>
+<main class="grid">
+ <section class="card player" id="player">
+  <div class="player-head"><span class="section-label">NOW IN THE SPOTLIGHT</span><span class="pill">✳ MOMENT SELECTOR</span></div>
+  <div class="track"><div class="art"></div><div><h2 id="trackTitle">Kala Chashma</h2><p id="trackArtist">Amar Arshi, Badshah, Neha Kakkar · Baar Baar Dekho</p></div><div class="track-meta">BOLLYWOOD HIT<br><span id="trackLength">03:07</span></div></div>
+  <div class="wave-wrap"><div class="wave-top"><span>TRACK WAVEFORM</span><span id="waveMode">FULL TRACK · DEMO VIEW</span></div><canvas class="wave" id="wave" height="112"></canvas><div class="markers" id="markers"><button class="marker active" data-time="0">Full track</button><button class="marker" data-time="48">Hook · 0:48</button><button class="marker" data-time="83">Verse · 1:23</button><button class="marker" data-time="135">Drop · 2:15</button></div><div class="timeline"><span id="elapsed">00:00</span><span id="total">03:07</span></div></div>
+  <div class="controls"><div class="control-left"><button class="small" id="back" aria-label="Back 10 seconds">↶</button><button class="play" id="play" aria-label="Play">▶</button><button class="small" id="forward" aria-label="Forward 10 seconds">↷</button></div><span class="controls-note" id="status">LOAD A TRACK TO PLAY AUDIO</span><span class="controls-note">♫ &nbsp; LOCAL AUDIO</span></div>
+ </section>
+ <aside class="card side"><div class="side-head"><h3>Tonight's rotation</h3><button class="textbtn" id="shuffle">SHUFFLE ↗</button></div><div class="queue" id="queue">
+  <div class="song selected" data-title="Kala Chashma" data-artist="Amar Arshi, Badshah, Neha Kakkar" data-duration="187"><div class="thumb s1">K</div><div class="song-info"><b>Kala Chashma</b><small>Dance floor essential</small></div><span class="duration">3:07</span></div>
+  <div class="song" data-title="Aankh Marey" data-artist="Neha Kakkar, Mika Singh" data-duration="180"><div class="thumb s2">A</div><div class="song-info"><b>Aankh Marey</b><small>Instant singalong</small></div><span class="duration">3:00</span></div>
+  <div class="song" data-title="Morni Banke" data-artist="Guru Randhawa, Neha Kakkar" data-duration="210"><div class="thumb s3">M</div><div class="song-info"><b>Morni Banke</b><small>Full energy</small></div><span class="duration">3:30</span></div>
+  <div class="song" data-title="London Thumakda" data-artist="Labh Janjua, Sonu Kakkar" data-duration="211"><div class="thumb s4">L</div><div class="song-info"><b>London Thumakda</b><small>Wedding floor classic</small></div><span class="duration">3:31</span></div>
+ </div><div style="border-top:1px solid var(--line);margin-top:16px;padding-top:15px"><span class="section-label">YOUR ROOM, YOUR RULES</span><p style="font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0 0">Build a queue that moves with the room. Party rooms and shared queues are on the roadmap.</p></div></aside>
+</main>
+<section class="lower" id="rooms">
+ <div class="card feature"><div class="eyebrow">01 / Find the moment</div><h3>Every song has a switch-up.</h3><p>Jump from the opening line to the hook, the drop or the bit everybody knows. The best part is never more than a tap away.</p><div class="orb"></div></div>
+ <div class="card feature"><div class="eyebrow">02 / Keep the room moving</div><h3>One vibe. No awkward gaps.</h3><p>Shape the next set around energy, language and mood. Smart transitions are coming next.</p><div class="orb"></div></div>
+</section>
+</div>
+<div class="bottom"><div class="bottom-inner"><div class="mini-art">D</div><div class="mini-info"><b id="miniTitle">Kala Chashma</b><small id="miniArtist">Bollywood · Demo</small></div><button class="mini-play" id="miniPlay">▶</button><div class="progress"><span id="bar"></span></div><span class="bottom-time" id="miniTime">00:00 / 03:07</span><span class="hint">DHUN / 001</span></div></div>
+<div class="toast" id="toast"></div>
+<audio id="audio"></audio>
+<script>
+const $=s=>document.querySelector(s), canvas=$('#wave'),ctx=canvas.getContext('2d'),audio=$('#audio');
+let duration=187,current=0,playing=false,raf=null,peaks=[],loaded=false;
+function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function makePeaks(){peaks=Array.from({length:190},(_,i)=>{let x=i/190;return .12+Math.abs(Math.sin(i*.29)*Math.cos(i*.071))*.72+Math.random()*.14})}
+function draw(){let w=canvas.clientWidth,h=112,dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);let step=w/peaks.length,progress=current/duration;
+ peaks.forEach((p,i)=>{let x=i*step+1,bh=p*80+8,y=(h-bh)/2;ctx.fillStyle=i/peaks.length<progress?'#d9ff55':'#59604d';ctx.globalAlpha=i/peaks.length<progress?1:.82;ctx.beginPath();ctx.roundRect(x,y,Math.max(2,step-2),bh/2,2);ctx.fill();ctx.beginPath();ctx.roundRect(x,y+bh/2+3,Math.max(2,step-2),bh/2,2);ctx.fill()});ctx.globalAlpha=1;
+ if(!loaded){ctx.fillStyle='#d9ff55';ctx.font='10px DM Mono';ctx.fillText('LOAD AN AUDIO FILE TO SEE ITS REAL WAVEFORM',12,105)}
+}
+function setTime(t){current=Math.max(0,Math.min(duration,t));if(loaded)audio.currentTime=current;update()}
+function update(){let p=current/duration*100;$('#elapsed').textContent=fmt(current);$('#total').textContent=fmt(duration);$('#miniTime').textContent=fmt(current)+' / '+fmt(duration);$('#bar').style.width=p+'%';draw();document.querySelectorAll('.marker').forEach(m=>m.classList.toggle('active',Math.abs(Number(m.dataset.time)-current)<4))}
+function toggle(){if(!loaded){toast('Load an audio file to play.');return}if(audio.paused){audio.play();playing=true;$('#play').textContent='Ⅱ';$('#miniPlay').textContent='Ⅱ';$('#status').textContent='PLAYING YOUR TRACK'}else{audio.pause();playing=false;$('#play').textContent='▶';$('#miniPlay').textContent='▶';$('#status').textContent='PAUSED'} }
+function toast(t){let el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300)}
+$('#play').onclick=toggle;$('#miniPlay').onclick=toggle;$('#back').onclick=()=>setTime(current-10);$('#forward').onclick=()=>setTime(current+10);
+document.querySelectorAll('.marker').forEach(m=>m.onclick=()=>{setTime(Number(m.dataset.time));$('#waveMode').textContent=m.textContent.toUpperCase()});
+canvas.onclick=e=>{let r=canvas.getBoundingClientRect();setTime((e.clientX-r.left)/r.width*duration)};
+$('#audioFile').onchange=e=>{let f=e.target.files[0];if(!f)return;audio.src=URL.createObjectURL(f);loaded=true;duration=0;audio.onloadedmetadata=()=>{duration=audio.duration;current=0;$('#trackTitle').textContent=f.name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Your local audio file';$('#trackLength').textContent=fmt(duration);$('#total').textContent=fmt(duration);$('#miniTitle').textContent=f.name;$('#miniArtist').textContent='LOCAL FILE';$('#status').textContent='READY TO PLAY';makePeaks();draw();update();toast('Track loaded — enjoy the moment.')};};
+audio.ontimeupdate=()=>{current=audio.currentTime;update()};audio.onended=()=>{playing=false;$('#play').textContent='▶';$('#miniPlay').textContent='▶';$('#status').textContent='TRACK COMPLETE'};
+document.querySelectorAll('.song').forEach(s=>s.onclick=()=>{document.querySelectorAll('.song').forEach(x=>x.classList.remove('selected'));s.classList.add('selected');$('#trackTitle').textContent=s.dataset.title;$('#trackArtist').textContent=s.dataset.artist;$('#miniTitle').textContent=s.dataset.title;$('#miniArtist').textContent='BOLLYWOOD · DEMO';duration=Number(s.dataset.duration);current=0;loaded=false;audio.pause();$('#play').textContent='▶';$('#miniPlay').textContent='▶';$('#status').textContent='LOAD YOUR AUDIO TO PLAY';$('#trackLength').textContent=fmt(duration);$('#waveMode').textContent='FULL TRACK · DEMO VIEW';makePeaks();update();toast('Track preview selected. Load your audio to play it.')});
+$('#shuffle').onclick=()=>{let songs=[...document.querySelectorAll('.song')];songs.sort(()=>Math.random()-.5);songs.forEach(s=>$('#queue').appendChild(s));toast('Rotation shuffled.')};
+window.addEventListener('resize',draw);makePeaks();draw();update();
+</script>
+</body></html>
