@@ -72,7 +72,7 @@
      <div class="now-copy"><div class="small-meta" id="nowScene">CLUB NIGHT</div><h3 id="nowTitle">Gallan Goodiyaan</h3><p id="nowArtist">Yashita Sharma, Manish Kumar Tipu, Farhan Akhtar, Shankar Mahadevan, Sukhwinder Singh</p><div class="player-actions"><button class="btn" id="bajaoMain">BAJAO ▶</button><button class="btn secondary" id="nextMain">NEXT ↗</button><span class="time-readout" id="playTime">00:00 / --:--</span></div></div>
     </div>
     <div class="player-wrap"><div class="player-top"><span>OFFICIAL YOUTUBE PLAYER</span><span>HOOK MIX READY</span></div><div class="yt-frame"><div id="youtubePlayer"></div></div><div class="progress"><span id="mainProgress"></span></div></div>
-    <div class="player-actions"><button class="btn ghost small" id="fullSong">FULL SONG</button><button class="btn secondary small" id="hookSong">HOOK SE BAJA0 ✳</button><button class="btn ghost small" id="addCurrentPlaylist">＋ SAVE</button><span class="grow"></span><span class="time-readout" id="hookDurationLabel">HOOK 00:30–01:15</span></div>
+    <div class="player-actions"><button class="btn secondary small" id="hookSong">HOOK SE BAJA0 ✳</button><button class="btn ghost small" id="addCurrentPlaylist">＋ SAVE</button><span class="grow"></span><span class="time-readout" id="hookDurationLabel">HOOK 00:30–01:15</span></div>
     <div class="mix-control"><span>CROSSFADE</span><input id="fadeControl" type="range" min="0.5" max="3" step="0.25" value="1.5"><b id="fadeValue">1.5s</b></div>
    </section>
    <aside class="panel queue-panel">
@@ -83,7 +83,7 @@
    </aside>
   </div>
   <section class="section panel panel-pad hook-panel">
-   <div class="section-head"><div><div class="eyebrow">DJ HOOK TRIMMER</div><h2>Set hook</h2><p>Drag the drop and cut points. The hook saves with your playlist.</p></div><span class="live" id="hookDurationLabel">HOOK 00:30–01:15</span></div>
+   <div class="section-head"><div><div class="eyebrow">DJ HOOK TRIMMER</div><h2>Set hook</h2><p>Drag the drop and cut points. The hook saves with your playlist.</p></div><span class="live" id="hookDurationInline">HOOK 00:30–01:15</span></div>
    <div class="hook-controls">
     <div class="range-line"><span>DROP IN</span><input id="hookIn" type="range" min="0" max="240" value="30"><b id="hookInVal">00:30</b></div>
     <div class="range-line"><span>HOOK CUT</span><input id="hookOut" type="range" min="15" max="300" value="75"><b id="hookOutVal">01:15</b></div>
@@ -307,7 +307,7 @@ function togglePlayback(){if(!state.playerReady){if(currentEntry())playIndex(sta
 function nextTrack(){const next=state.currentIndex+1;if(next>=0&&next<state.queue.length)fadeHandoff(next);else notify('No next song in the queue')}
 function updateHookLabels(){
  $('#hookInVal').textContent=formatTime(state.hookIn);$('#hookOutVal').textContent=formatTime(state.hookOut);
- $('#hookDurationLabel').textContent='HOOK '+formatTime(state.hookIn)+'–'+formatTime(state.hookOut);
+ $('#hookDurationLabel').textContent='HOOK '+formatTime(state.hookIn)+'–'+formatTime(state.hookOut);$('#hookDurationInline').textContent='HOOK '+formatTime(state.hookIn)+'–'+formatTime(state.hookOut);
  const entry=currentEntry();if(entry){entry.hookIn=state.hookIn;entry.hookOut=state.hookOut;savePlaylists()}
 }
 $('#hookIn').addEventListener('input',()=>{state.hookIn=Number($('#hookIn').value);if(state.hookIn>=state.hookOut)state.hookOut=state.hookIn+15;$('#hookOut').value=state.hookOut;updateHookLabels()});
@@ -377,7 +377,7 @@ $('#feedbackKeep').onclick=()=>{logEvent('feedback_keep',{track:currentEntry()?.
 $('#feedbackRemove').onclick=()=>{logEvent('feedback_remove',{track:currentEntry()?.title||''});notify('Removal feedback recorded locally')};
 $('#sendFeedback').onclick=()=>{const note=$('#feedbackNote').value.trim();if(!note){notify('Write a quick note first');return}logEvent('feedback_note',{note});$('#feedbackNote').value='';notify('Feedback saved locally')};
 $('#exportLogs').onclick=downloadTelemetry;
-$('#clearLocal').onclick=()=>{if(!confirm('Clear playlists, API key and language preferences stored in this browser?'))return;['dhun.copy.playlists','dhun.copy.apiKey','dhun.copy.languages'].forEach(k=>localStorage.removeItem(k));state.playlists=[];state.apiKey='';$('#apiKeyInput').value='';renderPlaylists();notify('Local DHUN data cleared')};
+$('#clearLocal').onclick=()=>{if(!confirm('Clear playlists, API key and language preferences stored in this browser?'))return;['dhun.copy.playlists','dhun.copy.apiKey','dhun.youtube.apiKey','dhun.copy.languages','dhun.copy.requests'].forEach(k=>localStorage.removeItem(k));state.playlists=[];state.apiKey='';$('#apiKeyInput').value='';renderPlaylists();notify('Local DHUN data cleared')};
 function addPastedLink(){
  const input=$('#pasteYoutubeLink').value.trim()||$('#playlistLinkInput').value.trim();if(!parseYouTube(input)){notify('Paste a valid YouTube / YouTube Music link');return}
  addLink(input,true);$('#pasteYoutubeLink').value='';
@@ -413,13 +413,13 @@ async function searchYouTube(query,render=true){
  finally{state.ytBusy=false}
 }
 function loadStored(){
- try{state.apiKey=localStorage.getItem('dhun.copy.apiKey')||'';$('#apiKeyInput').value=state.apiKey}catch(e){}
+ try{state.apiKey=localStorage.getItem('dhun.copy.apiKey')||localStorage.getItem('dhun.youtube.apiKey')||'';$('#apiKeyInput').value=state.apiKey}catch(e){}
  try{state.languages=JSON.parse(localStorage.getItem('dhun.copy.languages')||'["Hindi","Punjabi"]')}catch(e){}
  try{state.playlists=JSON.parse(localStorage.getItem('dhun.copy.playlists')||'[]')}catch(e){state.playlists=[]}
  renderLanguages();renderScenes();renderHeroSlide();$('#featuredSceneTitle').textContent=activeScene().name;$('#featuredSceneSub').textContent=activeScene().desc+' · '+activeScene().count+' songs';$('#nowScene').textContent=activeScene().name.toUpperCase();$('#languageSummary').textContent=state.languages.join(', ');
  if(state.playlists.length){state.selectedPlaylist=0;renderPlaylists()}
 }
-$('#saveApiKey').onclick=()=>{state.apiKey=$('#apiKeyInput').value.trim();localStorage.setItem('dhun.copy.apiKey',state.apiKey);notify(state.apiKey?'YouTube key saved in this browser':'API key cleared')};
+$('#saveApiKey').onclick=()=>{state.apiKey=$('#apiKeyInput').value.trim();localStorage.setItem('dhun.copy.apiKey',state.apiKey);localStorage.setItem('dhun.youtube.apiKey',state.apiKey);notify(state.apiKey?'YouTube key saved in this browser':'API key cleared')};
 $('#profileLanguages').onclick=()=>{go('home');$('#languageGrid').scrollIntoView({behavior:'smooth',block:'center'})};
 $('#hostPartyTop').onclick=()=>go('party');
 $('#changeScene').onclick=()=>{$('#featureImage').scrollIntoView({behavior:'smooth',block:'center'});notify('Choose a scene above')};
