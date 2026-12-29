@@ -195,7 +195,7 @@ function setDeckSource(deck,source){
  else{deck.removeAttribute('crossorigin');deck._objectUrl=URL.createObjectURL(source.file);deck.src=deck._objectUrl}
  deck.load();
 }
-function selectOrLoad(el){if(!el)return;if(!loadSong(el,false)){updateTrackUI(el);currentSongElement=el;loaded=false;audio.pause();$('#status').textContent='LOAD A PLAYABLE AUDIO SOURCE';duration=Number(el.dataset.duration)||180;current=0;update()}}
+function selectOrLoad(el){if(!el)return;if(!loadSong(el,false)){if(currentSongElement)currentSongElement.classList.remove('selected');currentSongElement=el;el.classList.add('selected');loaded=false;audio.pause();standby.pause();updateTrackUI(el);$('#status').textContent='LOAD A PLAYABLE AUDIO SOURCE';duration=Number(el.dataset.duration)||180;current=0;update();updateDeckLabels()}}
 function loadSong(el,autoplay=false){
  let source=resolveMediaSource(el);
  if(!source){toast('No playable audio source found for '+el.dataset.title);return false}
