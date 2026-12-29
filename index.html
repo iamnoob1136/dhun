@@ -86,7 +86,7 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
 <audio id="audio" preload="auto"></audio><audio id="audio2" preload="auto"></audio>
 <script>
 const $=s=>document.querySelector(s), canvas=$('#wave'),ctx=canvas.getContext('2d');let audio=$('#audio'),standby=$('#audio2');const visual=$('#visualizer'),vctx=visual.getContext('2d');
-let duration=187,current=0,playing=false,raf=null,peaks=[],loaded=false,realWaveform=false,waveformRequest=0,library=new Map(),currentSongElement=null,fadeStarted=false,audioCtx=null,analyser=null,freqData=null,visualRAF=null,currentProvider='local',ytPlayer=null,ytApiPromise=null,ytPlayerReadyPromise=null,ytPlayerReady=false,ytActive=false,ytTickRaf=null,ytPendingTarget=null,ytSearchBusy=false;
+let duration=187,current=0,playing=false,raf=null,peaks=[],loaded=false,realWaveform=false,waveformRequest=0,library=new Map(),currentSongElement=null,fadeStarted=false,audioCtx=null,analyser=null,freqData=null,visualRAF=null,currentProvider='local',ytPlayer=null,ytApiPromise=null,ytPlayerReadyPromise=null,ytPlayerReady=false,ytActive=false,ytTickRaf=null,ytSearchBusy=false,ytPendingQueueEntry=null;
 const artworkCache=new Map();
 async function hydrateArtwork(el){
  if(!el)return;
@@ -274,15 +274,16 @@ function loadCuratedMix(){
   const thumb=document.createElement('div');thumb.className='thumb '+['s1','s2','s3','s4'][i%4];thumb.textContent=t.title[0];
   const info=document.createElement('div');info.className='song-info';
   const b=document.createElement('b');b.textContent=t.title;
-  const sm=document.createElement('small');sm.textContent=t.artist;
+  const sm=document.createElement('small');sm.textContent=t.artist+' · Tap to find on YouTube';
   info.append(b,sm);
-  const d=document.createElement('span');d.className='duration';d.textContent=fmt(t.duration);
-  el.append(thumb,info,d);q.append(el);hydrateArtwork(el);
+  const d=document.createElement('span');d.className='duration';d.textContent='YT';
+  el.append(thumb,info,d);q.append(el);
  });
- audio.pause();standby.pause();loaded=false;playing=false;fadeStarted=false;
- currentSongElement=null;setPlayUI(false);
- if(q.firstElementChild)selectOrLoad(q.firstElementChild);
- toast('DHUN Party Mix loaded · 14 tracks');
+ if(ytPlayer&&ytActive)try{ytPlayer.stopVideo()}catch(e){}
+ ytActive=false;currentProvider='local';audio.pause();standby.pause();loaded=false;playing=false;fadeStarted=false;currentSongElement=null;
+ $('#youtubePanel').classList.remove('show');$('#fadeSeconds').disabled=false;$('#fadeLabel').textContent=$('#fadeSeconds').value+' SEC';
+ setPlayUI(false);$('#trackTitle').textContent='DHUN Party Mix';$('#trackArtist').textContent='14 Bollywood party tracks · Select one to find its YouTube version';$('#miniTitle').textContent='DHUN Party Mix';$('#miniArtist').textContent='Choose a song to play';$('#status').textContent='SELECT A TRACK · SEARCH YOUTUBE';updateDeckLabels();
+ toast('DHUN Party Mix loaded · tap a song to find it on YouTube');
 }
 function parseCSV(text){
  const rows=[];let row=[],cell='',quoted=false;
@@ -343,10 +344,10 @@ function importPlaylist(file){
 $('#queue').addEventListener('click',e=>{
  const song=e.target.closest('.song');
  if(!song||!$('#queue').contains(song))return;
+ ytPendingQueueEntry=null;
  if(song.dataset.ytVideoId||song.dataset.ytPlaylistId){playYouTubeEntry(song);return}
  if(resolveMediaSource(song)){selectOrLoad(song);return}
- const query=[song.dataset.title,song.dataset.artist].filter(Boolean).join(' ');
- $('#youtubeQuery').value=query;$('#youtubeLibrary').scrollIntoView({behavior:'smooth',block:'center'});searchYouTube();
+ searchForQueueEntry(song);
 });
 $('#playlistFile').onchange=e=>{if(e.target.files[0])importPlaylist(e.target.files[0]);e.target.value=''};$('#curatedMix').onclick=loadCuratedMix;
 $('#shuffle').onclick=()=>{let songs=[...document.querySelectorAll('#queue .song')];songs.sort(()=>Math.random()-.5);songs.forEach(s=>$('#queue').appendChild(s));updateDeckLabels();toast('Rotation shuffled.')};
@@ -390,7 +391,7 @@ async function ensureYouTubePlayer(){
     width:'100%',height:'390',videoId:'',
     playerVars:{autoplay:0,controls:1,playsinline:1,rel:0,enablejsapi:1,origin:location.origin},
     events:{
-     onReady:event=>{ytPlayerReady=true;event.target.setVolume(80);resolve(ytPlayer);if(ytPendingTarget)playYouTubeTarget(ytPendingTarget)},
+     onReady:event=>{ytPlayerReady=true;event.target.setVolume(80);resolve(ytPlayer)},
      onStateChange:onYouTubeStateChange,
      onError:event=>{const messages={2:'Invalid YouTube video ID.',5:'This video cannot be played in the HTML5 player.',100:'Video not found or private.',101:'The owner does not allow embedded playback.',150:'The owner does not allow embedded playback.',153:'YouTube could not verify the embed origin.'};$('#status').textContent='YOUTUBE PLAYBACK ERROR';toast(messages[event.data]||'YouTube could not play this video. Try another result.')}
     }
@@ -465,37 +466,40 @@ async function playYouTubeEntry(entry){
   else player.loadVideoById({videoId:entry.dataset.ytVideoId,startSeconds:0});
  }catch(e){$('#status').textContent='YOUTUBE PLAYER UNAVAILABLE';toast(e.message||'Could not start YouTube player.')}
 }
-async function playYouTubeTarget(target){
- if(!target)return;
- ytPendingTarget=target;
- $('#youtubePanel').classList.add('show');
- try{
-  const player=await ensureYouTubePlayer();
-  if(target.type==='playlist')player.loadPlaylist({listType:'playlist',list:target.id,index:0});
-  else player.loadVideoById({videoId:target.id,startSeconds:0});
-  ytPendingTarget=null;
- }catch(e){$('#status').textContent='YOUTUBE PLAYER UNAVAILABLE';toast(e.message||'Could not start YouTube player.')}
-}
-function addYouTubeQueueItem(item,autoplay=true){
- const q=$('#queue'),el=document.createElement('div');el.className='song';
+function addYouTubeQueueItem(item,autoplay=true,replaceEntry=null){
+ const q=$('#queue'),el=replaceEntry||document.createElement('div');el.className='song';
  el.dataset.title=item.title||'YouTube video';el.dataset.artist=item.artist||'YouTube';el.dataset.duration=Number(item.duration)||0;el.dataset.provider='YOUTUBE';
+ delete el.dataset.ytVideoId;delete el.dataset.ytPlaylistId;
  if(item.videoId)el.dataset.ytVideoId=item.videoId;if(item.playlistId)el.dataset.ytPlaylistId=item.playlistId;
- const thumb=document.createElement('div');thumb.className='thumb';
+ let thumb=el.querySelector('.thumb');
+ if(!thumb){thumb=document.createElement('div');thumb.className='thumb'}
+ thumb.replaceChildren();
  if(item.thumbnail){const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=item.thumbnail;thumb.append(img)}else thumb.textContent='▶';
- const info=document.createElement('div');info.className='song-info';
+ let info=el.querySelector('.song-info');
+ if(!info){info=document.createElement('div');info.className='song-info'}
+ info.replaceChildren();
  const b=document.createElement('b');b.textContent=el.dataset.title;
  const sm=document.createElement('small');sm.textContent=(el.dataset.artist||'YouTube')+' · YouTube';info.append(b,sm);
- const d=document.createElement('span');d.className='duration';d.textContent=item.duration?fmt(item.duration):'YT';
- el.append(thumb,info,d);q.append(el);if(autoplay)playYouTubeEntry(el);else updateDeckLabels();return el;
+ let d=el.querySelector('.duration');if(!d){d=document.createElement('span');d.className='duration'}
+ d.textContent=item.duration?fmt(item.duration):'YT';
+ el.replaceChildren(thumb,info,d);
+ if(!replaceEntry)q.append(el);
+ if(autoplay)playYouTubeEntry(el);else updateDeckLabels();
+ return el;
+}
+function searchForQueueEntry(entry){
+ if(!entry)return;
+ const query=[entry.dataset.title,entry.dataset.artist].filter(Boolean).join(' ');
+ ytPendingQueueEntry=entry;$('#youtubeQuery').value=query;
+ $('#youtubeLibrary').scrollIntoView({behavior:'smooth',block:'center'});
+ searchYouTube();
 }
 async function addYouTubeLink(){
  const target=parseYouTubeTarget($('#youtubeUrl').value);
  if(!target){toast('Paste a valid YouTube or YouTube Music video / playlist link.');return}
- if(target.type==='playlist'){
-  addYouTubeQueueItem({title:'YouTube playlist',artist:'Playlist',playlistId:target.id,thumbnail:''},true);
- }else{
-  addYouTubeQueueItem({title:'YouTube video',artist:'YouTube',videoId:target.id,thumbnail:'https://i.ytimg.com/vi/'+target.id+'/hqdefault.jpg'},true);
- }
+ const pending=ytPendingQueueEntry;ytPendingQueueEntry=null;
+ if(target.type==='playlist')addYouTubeQueueItem({title:'YouTube playlist',artist:'Playlist',playlistId:target.id,thumbnail:''},true,pending);
+ else addYouTubeQueueItem({title:'YouTube video',artist:'YouTube',videoId:target.id,thumbnail:'https://i.ytimg.com/vi/'+target.id+'/hqdefault.jpg'},true,pending);
  $('#youtubeUrl').value='';
 }
 async function searchYouTube(){
@@ -519,7 +523,7 @@ async function searchYouTube(){
    const info=document.createElement('div');info.className='yt-result-info';
    const b=document.createElement('b');b.textContent=title;const sm=document.createElement('small');sm.textContent=artist;info.append(b,sm);
    const add=document.createElement('button');add.type='button';add.textContent='PLAY';
-   const choose=()=>{const entry=addYouTubeQueueItem({title,artist,videoId,thumbnail},true);row.classList.add('selected')};
+   const choose=()=>{const pending=ytPendingQueueEntry;ytPendingQueueEntry=null;addYouTubeQueueItem({title,artist,videoId,thumbnail},true,pending);row.classList.add('selected')};
    row.append(img,info,add);row.onclick=choose;row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};
    add.addEventListener('click',e=>{e.stopPropagation();choose()});
    results.append(row);
