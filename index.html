@@ -46,7 +46,7 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
  </div>
  <div class="yt-key-row">
   <input id="youtubeApiKey" type="text" autocomplete="off" placeholder="YouTube Data API key · needed for search">
-  <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">GET API KEY ↗</a>
+  <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">ENABLE API ↗</a> <span style="color:var(--muted)">·</span> <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">GET API KEY ↗</a>
  </div>
  <div class="yt-add-row">
   <input id="youtubeUrl" type="url" placeholder="Or paste a YouTube / YouTube Music video or playlist link">
@@ -394,7 +394,7 @@ async function ensureYouTubePlayer(){
     events:{
      onReady:event=>{ytPlayerReady=true;event.target.setVolume(80);resolve(ytPlayer)},
      onStateChange:onYouTubeStateChange,
-     onError:event=>{const messages={2:'Invalid YouTube video ID.',5:'This video cannot be played in the HTML5 player.',100:'Video not found or private.',101:'The owner does not allow embedded playback.',150:'The owner does not allow embedded playback.',153:'YouTube could not verify the embed origin.'};$('#status').textContent='YOUTUBE PLAYBACK ERROR';toast(messages[event.data]||'YouTube could not play this video. Try another result.')}
+     onError:event=>{const messages={2:'Invalid YouTube video ID.',5:'This video cannot be played in the HTML5 player.',100:'Video not found or private.',101:'The owner does not allow embedded playback.',150:'The owner does not allow embedded playback.',153:'YouTube could not verify the embed origin.'};const message=messages[event.data]||'YouTube could not play this video. Try another result.';$('#status').textContent='YOUTUBE PLAYBACK ERROR';toast(message);if(!ytPlayerReady)reject(new Error(message))}
     }
    });
   }catch(e){reject(e)}
