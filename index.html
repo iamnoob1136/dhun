@@ -46,7 +46,7 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
  </div>
  <div class="yt-key-row">
   <input id="youtubeApiKey" type="text" autocomplete="off" placeholder="YouTube Data API key · needed for search">
-  <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">ENABLE YOUTUBE DATA API ↗</a>
+  <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">GET API KEY ↗</a>
  </div>
  <div class="yt-add-row">
   <input id="youtubeUrl" type="url" placeholder="Or paste a YouTube / YouTube Music video or playlist link">
@@ -231,7 +231,8 @@ function nextSong(){if(!currentSongElement)return null;if(currentSongElement.nex
 function beginCrossfade(){if(currentProvider==='youtube'){toast('YouTube playback stays inside the official player; crossfade is unavailable.');return}let next=nextSong();if(!next)return;let source=resolveMediaSource(next);if(!source){$('#status').textContent='NEXT TRACK NOT LOADED';return}fadeStarted=true;setDeckSource(standby,source);standby.volume=0;standby.currentTime=0;standby.play().then(()=>{setupAudioGraph();audioCtx?.resume();let start=performance.now(),ms=Number($('#fadeSeconds').value)*1000,old=audio,newer=standby;function ramp(now){let p=Math.min(1,(now-start)/ms);old.volume=Math.cos(p*Math.PI/2);newer.volume=Math.sin(p*Math.PI/2);if(p<1){requestAnimationFrame(ramp)}else{old.pause();old.volume=1;newer.volume=1;audio=standby;standby=old;currentSongElement.classList.remove('selected');currentSongElement=next;currentSongElement.classList.add('selected');updateTrackUI(next);loadWaveformForTrack(next,source);duration=audio.duration||Number(next.dataset.duration)||180;current=audio.currentTime;fadeStarted=false;bindActiveDeck();$('#status').textContent='SMOOTH TRANSITION';update()}}requestAnimationFrame(ramp)}).catch(()=>{fadeStarted=false;toast('Could not start the next track. Check stream access or CORS.')})}
 function advanceTrack(){let next=nextSong();if(next&&loadSong(next,true)){toast('Next track');}else{playing=false;setPlayUI(false)}}
 async function toggle(){
- if(currentProvider==='youtube'&&ytPlayer){
+ if(currentProvider==='youtube'){
+  if(!ytPlayer||!ytPlayerReady){toast('YouTube player is still loading. Tap again in a moment.');return}
   try{const state=ytPlayer.getPlayerState();if(state===YT.PlayerState.PLAYING)ytPlayer.pauseVideo();else ytPlayer.playVideo()}
   catch(e){toast('YouTube player is not ready yet.')}
   return;
@@ -422,9 +423,25 @@ function onYouTubeStateChange(event){
  if(state===YT.PlayerState.PLAYING){
   ytActive=true;currentProvider='youtube';playing=true;loaded=true;duration=ytPlayer.getDuration()||duration;
   const data=ytPlayer.getVideoData?.()||{};
-  if(data.title){$('#trackTitle').textContent=data.title;$('#miniTitle').textContent=data.title}
-  if(data.author){$('#trackArtist').textContent=data.author;$('#miniArtist').textContent='YOUTUBE · '+data.author}
-  $('#status').textContent='YOUTUBE · PLAYING';$('#waveMode').textContent='YOUTUBE VIDEO · TIMELINE';showYouTubeVisualizerNotice();setYouTubeButtonState(true);
+  if(data.title){
+   $('#trackTitle').textContent=data.title;$('#miniTitle').textContent=data.title;
+   if(currentSongElement&&!currentSongElement.dataset.ytPlaylistId){
+    currentSongElement.dataset.title=data.title;
+    const titleNode=currentSongElement.querySelector('.song-info b');if(titleNode)titleNode.textContent=data.title;
+   }
+  }
+  if(data.author){
+   $('#trackArtist').textContent=data.author;$('#miniArtist').textContent='YOUTUBE · '+data.author;
+   if(currentSongElement&&!currentSongElement.dataset.ytPlaylistId){
+    currentSongElement.dataset.artist=data.author;
+    const artistNode=currentSongElement.querySelector('.song-info small');if(artistNode)artistNode.textContent=data.author+' · YouTube';
+   }
+  }
+  if(data.video_id&&currentSongElement&&!currentSongElement.dataset.ytPlaylistId){
+   const thumb=currentSongElement.querySelector('.thumb');
+   if(thumb){let image=thumb.querySelector('img');if(!image){image=new Image();image.alt='';thumb.replaceChildren(image)}image.src='https://i.ytimg.com/vi/'+data.video_id+'/hqdefault.jpg';}
+  }
+  updateDeckLabels();$('#status').textContent='YOUTUBE · PLAYING';$('#waveMode').textContent='YOUTUBE VIDEO · TIMELINE';showYouTubeVisualizerNotice();setYouTubeButtonState(true);
   if(!ytTickRaf)youtubeTick();
  }else if(state===YT.PlayerState.PAUSED){
   playing=false;setYouTubeButtonState(false);$('#status').textContent='YOUTUBE · PAUSED';if(ytTickRaf){cancelAnimationFrame(ytTickRaf);ytTickRaf=null}try{current=ytPlayer.getCurrentTime()||current;update()}catch(e){}
@@ -434,8 +451,9 @@ function onYouTubeStateChange(event){
   playing=false;setYouTubeButtonState(false);if(ytTickRaf){cancelAnimationFrame(ytTickRaf);ytTickRaf=null}
   if(currentSongElement?.dataset.ytPlaylistId){$('#status').textContent='YOUTUBE PLAYLIST ENDED';return}
   const next=nextSong();
-  if(next&&next.dataset.ytVideoId)playYouTubeEntry(next);
+  if(next&&(next.dataset.ytVideoId||next.dataset.ytPlaylistId))playYouTubeEntry(next);
   else if(next&&resolveMediaSource(next))selectOrLoad(next);
+  else if(next)searchForQueueEntry(next);
   else $('#status').textContent='YOUTUBE · QUEUE FINISHED';
  }else if(state===YT.PlayerState.CUED){$('#status').textContent='YOUTUBE · READY'}
 }
@@ -505,7 +523,11 @@ async function addYouTubeLink(){
 async function searchYouTube(){
  const query=$('#youtubeQuery').value.trim(),key=$('#youtubeApiKey').value.trim(),results=$('#youtubeResults');
  if(!query){toast('Enter a song or artist to search.');return}
- if(!key){results.innerHTML='<div class="yt-empty">Add a YouTube Data API key to search here. Pasting a YouTube / YouTube Music link works without one.</div>';toast('YouTube API key needed for search.');return}
+ if(!key){
+  const manual='https://music.youtube.com/search?q='+encodeURIComponent(query);
+  results.innerHTML='<div class="yt-empty">Search needs a YouTube Data API key. Or <a href="'+manual+'" target="_blank" rel="noopener" style="color:var(--lime)">open this search in YouTube Music ↗</a>, copy a song link, then paste it above.</div>';
+  toast('Add a key for in-app search, or open YouTube Music.');return
+ }
  if(ytSearchBusy)return;ytSearchBusy=true;results.innerHTML='<div class="yt-empty">SEARCHING YOUTUBE…</div>';
  try{
   const params=new URLSearchParams({part:'snippet',type:'video',maxResults:'12',regionCode:'IN',relevanceLanguage:'hi',videoEmbeddable:'true',q:query,key});
