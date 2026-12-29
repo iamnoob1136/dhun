@@ -41,8 +41,8 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
 <section class="audius-source card">
  <div class="audius-head"><div><div class="eyebrow">DJ AUDIO SOURCE / OPEN CATALOG</div><h3>Find tracks that support the DJ deck.</h3><p>Search Audius creator uploads. Streamable results load into DHUN’s real audio decks, crossfade and live analyser.</p></div><span class="audius-badge">WEB AUDIO READY</span></div>
  <div class="audius-search"><input id="audiusQuery" type="search" placeholder="Search tracks or artists — try Bollywood remix"><button id="audiusSearchBtn" type="button">SEARCH AUDIO ↗</button></div>
- <div class="audius-key-row"><input id="audiusApiKey" type="text" autocomplete="off" placeholder="Optional: Audius API key for higher rate limits"><a href="https://audius.co/settings" target="_blank" rel="noopener">GET FREE API KEY ↗</a></div>
- <div id="audiusResults" class="audius-results"><div class="audius-empty">Search Audius to add creator-uploaded audio to Tonight’s rotation.</div></div>
+ <div class="audius-key-row"><input id="audiusApiKey" type="text" autocomplete="off" placeholder="Audius API key · required for search"><a href="https://audius.co/settings" target="_blank" rel="noopener">GET API KEY ↗</a></div>
+ <div id="audiusResults" class="audius-results"><div class="audius-empty">Add your public Audius API key, then search creator-uploaded tracks.</div></div>
  <div class="audius-foot">Audius is a creator-uploaded catalogue, not a licensed Bollywood replacement. Availability, stream permissions and cross-origin audio analysis vary by track. Attribution links are shown with each result. YouTube remains available as an official embedded video, separate from the mixer.</div>
 </section>
 <section class="hero">
@@ -75,6 +75,23 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
 const $=s=>document.querySelector(s), canvas=$('#wave'),ctx=canvas.getContext('2d');let audio=$('#audio'),standby=$('#audio2');const visual=$('#visualizer'),vctx=visual.getContext('2d');
 let duration=187,current=0,playing=false,raf=null,peaks=[],loaded=false,realWaveform=false,waveformRequest=0,library=new Map(),currentSongElement=null,fadeStarted=false,audioCtx=null,analyser=null,freqData=null,visualRAF=null;
 const artworkCache=new Map();
+function setAudiusArtwork(img,artwork,size='150x150'){
+ if(!img||!artwork)return;
+ const primary=artwork[size]||artwork['_'+size]||artwork['480x480']||artwork['_480x480'];
+ if(!primary)return;
+ const mirrors=Array.isArray(artwork.mirrors)?artwork.mirrors:[];
+ const candidates=[primary];
+ try{
+  const original=new URL(primary);
+  for(const mirror of mirrors){
+   try{const host=new URL(mirror);const candidate=new URL(original.href);candidate.protocol=host.protocol;candidate.host=host.host;if(!candidates.includes(candidate.href))candidates.push(candidate.href)}catch(e){}
+  }
+ }catch(e){}
+ let index=0;
+ img.onload=()=>{const song=img.closest('#queue .song');if(song&&song===currentSongElement)applyMainArtwork(img.currentSrc||img.src)};
+ img.onerror=()=>{index++;if(index<candidates.length)img.src=candidates[index];else img.onerror=null};
+ img.src=candidates[0];
+}
 async function hydrateArtwork(el){
  if(!el)return;
  const title=el.dataset.title||'',artist=el.dataset.artist||'',thumb=el.querySelector('.thumb');
@@ -109,7 +126,8 @@ function normalizeWaveform(source,count=190){
 async function loadAudiusWaveform(trackId){
  const request=++waveformRequest;realWaveform=false;
  try{
-  const response=await fetch(AUDIUS_API+'/tracks/'+encodeURIComponent(trackId)+'/waveform');
+  const key=$('#audiusApiKey').value.trim();if(!key){draw();return}
+  const response=await fetch(AUDIUS_API+'/tracks/'+encodeURIComponent(trackId)+'/waveform',{headers:{'x-api-key':key}});
   if(!response.ok)throw new Error('No stored waveform');
   const payload=await response.json(),raw=payload.data?.peaks||[];
   if(!raw.length)throw new Error('No waveform peaks');
@@ -339,11 +357,11 @@ const AUDIUS_API='https://api.audius.co/v1';
 async function searchAudius(){
  const query=$('#audiusQuery').value.trim(), results=$('#audiusResults'), key=$('#audiusApiKey').value.trim();
  if(!query){toast('Enter a track or artist to search.');return}
+ if(!key){results.innerHTML='<div class="audius-empty">Add an Audius API key first. The public API key is safe to use in the browser; never paste your API secret.</div>';toast('Audius API key required.');return}
  results.innerHTML='<div class="audius-empty">SEARCHING STREAMABLE TRACKS…</div>';
  try{
-  const params=new URLSearchParams({query,limit:'12',app_name:'dhun'});
-  if(key)params.set('api_key',key);
-  const res=await fetch(AUDIUS_API+'/tracks/search?'+params.toString());
+  const params=new URLSearchParams({query,limit:'12'});
+  const res=await fetch(AUDIUS_API+'/tracks/search?'+params.toString(),{headers:{'x-api-key':key}});
   if(!res.ok)throw new Error('Audius search returned '+res.status);
   const payload=await res.json();
   const tracks=(payload.data||[]).filter(t=>t&&t.id&&t.is_streamable!==false&&t.is_streamable!=='false');
@@ -355,9 +373,10 @@ async function searchAudius(){
    const seconds=Number(track.duration)||180;
    const stream=AUDIUS_API+'/tracks/'+encodeURIComponent(track.id)+'/stream'+(key?'?api_key='+encodeURIComponent(key):'');
    const row=document.createElement('div');row.className='audius-result song';
-   row.dataset.title=title;row.dataset.artist=artist;row.dataset.duration=seconds;row.dataset.streamUrl=stream;row.dataset.provider='AUDIUS';row.dataset.audiusId=track.id;
-   const art=track.artwork?.['_150x150']||track.artwork?.['_480x480']||track.artwork?.['150x150']||track.artwork?.['480x480']||'';
-   const img=document.createElement('img');img.alt='';img.loading='lazy';if(art)img.src=art;
+   row.dataset.title=title;row.dataset.artist=artist;row.dataset.duration=seconds;row.dataset.streamUrl=stream;row.dataset.provider='AUDIUS';row.dataset.audiusId=track.id;row.dataset.audiusApiKey=key;
+   const artwork=track.artwork||{};
+   const img=document.createElement('img');img.alt='';img.loading='lazy';
+   setAudiusArtwork(img,artwork,'150x150');
    const info=document.createElement('div');info.className='audius-result-info';
    const b=document.createElement('b');b.textContent=title;
    const small=document.createElement('small');small.textContent=artist+' · '+fmt(seconds);
@@ -365,7 +384,10 @@ async function searchAudius(){
    const link=document.createElement('a');let permalink=track.permalink||'';link.href=permalink.startsWith('http')?permalink:(permalink?('https://audius.co'+(permalink.startsWith('/')?'':'/')+permalink):'https://audius.co');link.target='_blank';link.rel='noopener';link.textContent='SOURCE ↗';
    link.addEventListener('click',e=>e.stopPropagation());
    row.append(img,info,link);
-   row.onclick=()=>{const existing=[...document.querySelectorAll('#queue .song')].find(x=>x.dataset.streamUrl===stream);if(existing){selectOrLoad(existing);return}const qrow=document.createElement('div');qrow.className='song';qrow.dataset.title=title;qrow.dataset.artist=artist;qrow.dataset.duration=seconds;qrow.dataset.streamUrl=stream;qrow.dataset.provider='AUDIUS';qrow.dataset.audiusId=track.id;const th=document.createElement('div');th.className='thumb';if(art){const im=document.createElement('img');im.src=art;im.alt='';th.append(im)}else th.textContent=title[0]||'♪';const si=document.createElement('div');si.className='song-info';const bb=document.createElement('b');bb.textContent=title;const ss=document.createElement('small');ss.textContent=artist+' · Audius';si.append(bb,ss);const dur=document.createElement('span');dur.className='duration';dur.textContent=fmt(seconds);qrow.append(th,si,dur);$('#queue').append(qrow);selectOrLoad(qrow);toast('Added to rotation · Audius stream')};
+   row.onclick=()=>{const existing=[...document.querySelectorAll('#queue .song')].find(x=>x.dataset.streamUrl===stream);if(existing){selectOrLoad(existing);return}const qrow=document.createElement('div');qrow.className='song';qrow.dataset.title=title;qrow.dataset.artist=artist;qrow.dataset.duration=seconds;qrow.dataset.streamUrl=stream;qrow.dataset.provider='AUDIUS';qrow.dataset.audiusId=track.id;qrow.dataset.audiusApiKey=key;const th=document.createElement('div');th.className='thumb';
+   if(artwork&&Object.keys(artwork).length){const im=document.createElement('img');im.alt='';im.loading='lazy';setAudiusArtwork(im,artwork,'150x150');th.append(im)}
+   else th.textContent=title[0]||'♪';
+   const si=document.createElement('div');si.className='song-info';const bb=document.createElement('b');bb.textContent=title;const ss=document.createElement('small');ss.textContent=artist+' · Audius';si.append(bb,ss);const dur=document.createElement('span');dur.className='duration';dur.textContent=fmt(seconds);qrow.append(th,si,dur);$('#queue').append(qrow);selectOrLoad(qrow);toast('Added to rotation · Audius stream')};
    results.append(row);
   });
  }catch(err){results.innerHTML='<div class="audius-empty">Could not search Audius. '+String(err.message||err).replace(/[<>]/g,'')+'</div>';toast('Audius search failed. Try again.')}
