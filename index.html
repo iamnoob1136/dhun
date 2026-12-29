@@ -245,9 +245,9 @@ async function searchAudius(){
  if(!query){toast('Enter a track or artist to search.');return}
  results.innerHTML='<div class="audius-empty">SEARCHING STREAMABLE TRACKS…</div>';
  try{
-  const params=new URLSearchParams({query,limit:'12'});
-  const headers=key?{'x-api-key':key}:{};
-  const res=await fetch(AUDIUS_API+'/tracks/search?'+params.toString(),{headers});
+  const params=new URLSearchParams({query,limit:'12',app_name:'dhun'});
+  if(key)params.set('api_key',key);
+  const res=await fetch(AUDIUS_API+'/tracks/search?'+params.toString());
   if(!res.ok)throw new Error('Audius search returned '+res.status);
   const payload=await res.json();
   const tracks=(payload.data||[]).filter(t=>t&&t.id&&t.is_streamable!==false&&t.is_streamable!=='false');
