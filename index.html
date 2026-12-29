@@ -75,7 +75,24 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
 const $=s=>document.querySelector(s), canvas=$('#wave'),ctx=canvas.getContext('2d');let audio=$('#audio'),standby=$('#audio2');const visual=$('#visualizer'),vctx=visual.getContext('2d');
 let duration=187,current=0,playing=false,raf=null,peaks=[],loaded=false,realWaveform=false,waveformRequest=0,library=new Map(),currentSongElement=null,fadeStarted=false,audioCtx=null,analyser=null,freqData=null,visualRAF=null;
 const artworkCache=new Map();
-async function hydrateArtwork(el){if(!el)return;const title=el.dataset.title||'',artist=el.dataset.artist||'';const thumb=el.querySelector('.thumb');if(!thumb||thumb.querySelector('img'))return;const key=(title+'|'+artist).toLowerCase();if(artworkCache.has(key)){const url=artworkCache.get(key);if(url){const img=new Image();img.alt='';img.loading='lazy';img.src=url;thumb.textContent='';thumb.append(img)}return}try{const q=encodeURIComponent(title+' '+artist);const res=await fetch('https://itunes.apple.com/search?term='+q+'&entity=song&limit=5');if(!res.ok)throw new Error('Artwork lookup failed');const data=await res.json();let match=(data.results||[]).find(x=>(x.trackName||'').toLowerCase().includes(title.toLowerCase())||(title.toLowerCase().includes((x.trackName||'').toLowerCase())&&(x.artistName||'').toLowerCase().includes(artist.split(',')[0].trim().toLowerCase())))||(data.results||[])[0];let url=match?.artworkUrl100?.replace('100x100bb','600x600bb')||null;artworkCache.set(key,url);if(url){const img=new Image();img.alt='';img.loading='lazy';img.src=url;thumb.textContent='';thumb.append(img)}}catch(e){artworkCache.set(key,null)}}
+async function hydrateArtwork(el){
+ if(!el)return;
+ const title=el.dataset.title||'',artist=el.dataset.artist||'',thumb=el.querySelector('.thumb');
+ const key=(title+'|'+artist).toLowerCase(),existing=thumb?.querySelector('img');
+ if(existing){if(el===currentSongElement)applyMainArtwork(existing.src);return}
+ let url=artworkCache.has(key)?artworkCache.get(key):undefined;
+ if(url===undefined){
+  try{
+   const res=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(title+' '+artist)+'&entity=song&limit=5');
+   if(!res.ok)throw new Error('Artwork lookup failed');
+   const data=await res.json(),targetArtist=artist.split(',')[0].trim().toLowerCase();
+   const match=(data.results||[]).find(x=>(x.trackName||'').toLowerCase().includes(title.toLowerCase())&&(x.artistName||'').toLowerCase().includes(targetArtist))||(data.results||[]).find(x=>(x.trackName||'').toLowerCase().includes(title.toLowerCase()))||(data.results||[])[0];
+   url=match?.artworkUrl100?.replace('100x100bb','600x600bb')||null;artworkCache.set(key,url);
+  }catch(e){url=null;artworkCache.set(key,null)}
+ }
+ if(url&&thumb){const img=new Image();img.alt='';img.loading='lazy';img.src=url;thumb.textContent='';thumb.append(img)}
+ if(el===currentSongElement)applyMainArtwork(url||null);
+}
 function hydrateQueueArtwork(){document.querySelectorAll('.song').forEach(hydrateArtwork)}
 function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function makePeaks(){realWaveform=false;peaks=Array.from({length:190},(_,i)=>{return .12+Math.abs(Math.sin(i*.29)*Math.cos(i*.071))*.72+Math.random()*.14})}
@@ -116,6 +133,11 @@ async function loadLocalWaveform(file){
   peaks=next.map(v=>Math.max(.04,v/norm));realWaveform=true;draw();
  }catch(e){if(request===waveformRequest){realWaveform=false;draw()}}
  finally{if(decoder&&decoder.state!=='closed')try{await decoder.close()}catch(e){}}
+}
+function loadWaveformForTrack(el,source){
+ makePeaks();
+ if(source?.type==='file')loadLocalWaveform(source.file);
+ else if(el?.dataset.audiusId)loadAudiusWaveform(el.dataset.audiusId);
 }
 function draw(){let w=canvas.clientWidth,h=112,dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);let step=w/peaks.length,progress=current/duration;
  peaks.forEach((p,i)=>{let x=i*step+1,bh=p*80+8,y=(h-bh)/2;ctx.fillStyle=i/peaks.length<progress?'#d9ff55':'#59604d';ctx.globalAlpha=i/peaks.length<progress?1:.82;ctx.beginPath();ctx.roundRect(x,y,Math.max(2,step-2),bh/2,2);ctx.fill();ctx.beginPath();ctx.roundRect(x,y+bh/2+3,Math.max(2,step-2),bh/2,2);ctx.fill()});ctx.globalAlpha=1;
@@ -180,9 +202,7 @@ function loadSong(el,autoplay=false){
  currentSongElement=el;el.classList.add('selected');updateTrackUI(el);
  audio.pause();standby.pause();setDeckSource(audio,source);audio.volume=1;
  loaded=true;fadeStarted=false;duration=Number(el.dataset.duration)||180;current=0;
- makePeaks();
- if(source.type==='file')loadLocalWaveform(source.file);
- else if(el.dataset.audiusId)loadAudiusWaveform(el.dataset.audiusId);
+ loadWaveformForTrack(el,source);
  bindActiveDeck();
  audio.onloadedmetadata=()=>{duration=audio.duration||duration;update()};
  update();
@@ -190,8 +210,8 @@ function loadSong(el,autoplay=false){
  return true;
 }
 function setPlayUI(on){$('#play').textContent=on?'Ⅱ':'▶';$('#miniPlay').textContent=on?'Ⅱ':'▶';$('#status').textContent=on?'GROOVE MODE · PLAYING':'PAUSED';$('#visualState').textContent=on?'LIVE AUDIO REACTIVE':'PAUSED'}
-function nextSong(){if(!currentSongElement)return null;return currentSongElement.nextElementSibling||$('#queue').firstElementChild}
-function beginCrossfade(){let next=nextSong();if(!next)return;let source=resolveMediaSource(next);if(!source){$('#status').textContent='NEXT TRACK NOT LOADED';return}fadeStarted=true;setDeckSource(standby,source);standby.volume=0;standby.currentTime=0;standby.play().then(()=>{setupAudioGraph();audioCtx?.resume();let start=performance.now(),ms=Number($('#fadeSeconds').value)*1000,old=audio,newer=standby;function ramp(now){let p=Math.min(1,(now-start)/ms);old.volume=Math.cos(p*Math.PI/2);newer.volume=Math.sin(p*Math.PI/2);if(p<1){requestAnimationFrame(ramp)}else{old.pause();old.volume=1;newer.volume=1;audio=standby;standby=old;currentSongElement.classList.remove('selected');currentSongElement=next;currentSongElement.classList.add('selected');updateTrackUI(next);duration=audio.duration||Number(next.dataset.duration)||180;current=audio.currentTime;fadeStarted=false;bindActiveDeck();$('#status').textContent='SMOOTH TRANSITION';update()}}requestAnimationFrame(ramp)}).catch(()=>{fadeStarted=false;toast('Could not start the next track. Check stream access or CORS.')})}
+function nextSong(){if(!currentSongElement)return null;if(currentSongElement.nextElementSibling)return currentSongElement.nextElementSibling;const first=$('#queue').firstElementChild;return first&&first!==currentSongElement?first:null}
+function beginCrossfade(){let next=nextSong();if(!next)return;let source=resolveMediaSource(next);if(!source){$('#status').textContent='NEXT TRACK NOT LOADED';return}fadeStarted=true;setDeckSource(standby,source);standby.volume=0;standby.currentTime=0;standby.play().then(()=>{setupAudioGraph();audioCtx?.resume();let start=performance.now(),ms=Number($('#fadeSeconds').value)*1000,old=audio,newer=standby;function ramp(now){let p=Math.min(1,(now-start)/ms);old.volume=Math.cos(p*Math.PI/2);newer.volume=Math.sin(p*Math.PI/2);if(p<1){requestAnimationFrame(ramp)}else{old.pause();old.volume=1;newer.volume=1;audio=standby;standby=old;currentSongElement.classList.remove('selected');currentSongElement=next;currentSongElement.classList.add('selected');updateTrackUI(next);loadWaveformForTrack(next,source);duration=audio.duration||Number(next.dataset.duration)||180;current=audio.currentTime;fadeStarted=false;bindActiveDeck();$('#status').textContent='SMOOTH TRANSITION';update()}}requestAnimationFrame(ramp)}).catch(()=>{fadeStarted=false;toast('Could not start the next track. Check stream access or CORS.')})}
 function advanceTrack(){let next=nextSong();if(next&&loadSong(next,true)){toast('Next track');}else{playing=false;setPlayUI(false)}}
 function toggle(){if(!loaded){toast('Search Audius or load local audio files to start the DJ deck.');return}setupAudioGraph();audioCtx?.resume();if(audio.paused){audio.play();playing=true;setPlayUI(true)}else{audio.pause();playing=false;setPlayUI(false)}}
 function toast(t){let el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300)}
