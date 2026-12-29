@@ -67,7 +67,7 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
   <div class="player-head"><span class="section-label">NOW IN THE SPOTLIGHT</span><span class="pill">✳ MOMENT SELECTOR</span></div>
   <div class="track"><div class="art"></div><div><h2 id="trackTitle">Kala Chashma</h2><p id="trackArtist">Amar Arshi, Badshah, Neha Kakkar · Baar Baar Dekho</p></div><div class="track-meta">BOLLYWOOD HIT<br><span id="trackLength">03:07</span></div></div>
   <div class="wave-wrap"><div class="wave-top"><span>TRACK WAVEFORM</span><span id="waveMode">DJ SOURCE · AWAITING AUDIO</span></div><canvas class="wave" id="wave" height="112"></canvas><div class="markers" id="markers"><button class="marker active" data-time="0">Full track</button><button class="marker" data-time="48">Hook · 0:48</button><button class="marker" data-time="83">Verse · 1:23</button><button class="marker" data-time="135">Drop · 2:15</button></div><div class="timeline"><span id="elapsed">00:00</span><span id="total">03:07</span></div></div>
-  <div class="visual-wrap"><div class="wave-top"><span>LIVE GROOVE VISUALIZER</span><span id="visualState">WAITING FOR AUDIO</span></div><canvas id="visualizer" height="128"></canvas></div><div class="mix-controls"><span>CROSSFADE</span><input id="fadeSeconds" type="range" min="2" max="16" value="8"><b id="fadeLabel">8 SEC</b><span class="mix-mode">AUTO MIX</span></div><div class="decks-row"><div class="deck-chip active"><small>DECK A · ON AIR</small><b id="deckATitle">No active track</b></div><div class="deck-chip"><small>DECK B · NEXT UP</small><b id="deckBTitle">Waiting for queue</b></div><button class="mix-now" id="mixNow" type="button">FADE NEXT ↗</button></div><div class="controls"><div class="control-left"><button class="small" id="back" aria-label="Back 10 seconds">↶</button><button class="play" id="play" aria-label="Play">▶</button><button class="small" id="forward" aria-label="Forward 10 seconds">↷</button></div><span class="controls-note" id="status">LOAD A TRACK TO PLAY AUDIO</span><span class="controls-note">♫ &nbsp; MIXABLE AUDIO</span></div>
+  <div class="visual-wrap"><div class="wave-top"><span>LIVE GROOVE VISUALIZER</span><span id="visualState">WAITING FOR AUDIO</span></div><canvas id="visualizer" height="128"></canvas></div><div class="mix-controls"><span>CROSSFADE</span><input id="fadeSeconds" type="range" min="2" max="16" value="8"><b id="fadeLabel">8 SEC</b><span class="mix-mode" id="mixModeLabel">AUTO MIX</span></div><div class="decks-row"><div class="deck-chip active"><small>DECK A · ON AIR</small><b id="deckATitle">No active track</b></div><div class="deck-chip"><small>DECK B · NEXT UP</small><b id="deckBTitle">Waiting for queue</b></div><button class="mix-now" id="mixNow" type="button">FADE NEXT ↗</button></div><div class="controls"><div class="control-left"><button class="small" id="back" aria-label="Back 10 seconds">↶</button><button class="play" id="play" aria-label="Play">▶</button><button class="small" id="forward" aria-label="Forward 10 seconds">↷</button></div><span class="controls-note" id="status">LOAD A TRACK TO PLAY AUDIO</span><span class="controls-note" id="sourceLabel">♫ &nbsp; YOUTUBE / LOCAL</span></div>
  </section>
  <aside class="card side"><div class="side-head"><h3>Tonight's rotation</h3><button class="textbtn" id="shuffle">SHUFFLE ↗</button></div><div class="queue" id="queue">
   <div class="song selected" data-title="Kala Chashma" data-artist="Amar Arshi, Badshah, Neha Kakkar" data-duration="187"><div class="thumb s1">K</div><div class="song-info"><b>Kala Chashma</b><small>Dance floor essential</small></div><span class="duration">3:07</span></div>
@@ -208,7 +208,7 @@ function loadSong(el,autoplay=false){
  if(!source){toast('No matching local audio file found for '+el.dataset.title);return false}
  if(ytPlayer&&ytActive)try{ytPlayer.stopVideo()}catch(e){}
  ytActive=false;currentProvider='local';$('#youtubePanel').classList.remove('show');
- $('#fadeSeconds').disabled=false;$('#fadeLabel').textContent=$('#fadeSeconds').value+' SEC';$('#markers').style.display='flex';
+ $('#fadeSeconds').disabled=false;$('#fadeLabel').textContent=$('#fadeSeconds').value+' SEC';$('#mixModeLabel').textContent='AUTO MIX';$('#sourceLabel').textContent='♫  LOCAL AUDIO';$('#markers').style.display='flex';
  if(currentSongElement)currentSongElement.classList.remove('selected');
  currentSongElement=el;el.classList.add('selected');updateTrackUI(el);
  audio.pause();standby.pause();playing=false;setPlayUI(false);
@@ -282,8 +282,8 @@ function loadCuratedMix(){
  });
  if(ytPlayer&&ytActive)try{ytPlayer.stopVideo()}catch(e){}
  ytActive=false;currentProvider='local';audio.pause();standby.pause();loaded=false;playing=false;fadeStarted=false;currentSongElement=null;
- $('#youtubePanel').classList.remove('show');$('#fadeSeconds').disabled=false;$('#fadeLabel').textContent=$('#fadeSeconds').value+' SEC';
- setPlayUI(false);$('#trackTitle').textContent='DHUN Party Mix';$('#trackArtist').textContent='14 Bollywood party tracks · Select one to find its YouTube version';$('#miniTitle').textContent='DHUN Party Mix';$('#miniArtist').textContent='Choose a song to play';$('#status').textContent='SELECT A TRACK · SEARCH YOUTUBE';updateDeckLabels();
+ $('#youtubePanel').classList.remove('show');$('#fadeSeconds').disabled=false;$('#fadeLabel').textContent=$('#fadeSeconds').value+' SEC';$('#mixModeLabel').textContent='AUTO MIX';$('#sourceLabel').textContent='♫  YOUTUBE / LOCAL';
+ setPlayUI(false);$('#trackTitle').textContent='DHUN Party Mix';$('#trackArtist').textContent='14 Bollywood party tracks · Select one to find its YouTube version';$('#miniTitle').textContent='DHUN Party Mix';$('#miniArtist').textContent='Choose a song to play';$('#status').textContent='SELECT A TRACK · SEARCH YOUTUBE';$('#sourceLabel').textContent='♫  YOUTUBE / LOCAL';updateDeckLabels();
  toast('DHUN Party Mix loaded · tap a song to find it on YouTube');
 }
 function parseCSV(text){
@@ -470,7 +470,7 @@ function updateYouTubeDeck(entry){
  $('#waveMode').textContent='YOUTUBE VIDEO · TIMELINE';
  $('#trackLength').textContent='--:--';$('#elapsed').textContent='00:00';$('#total').textContent='--:--';
  $('#status').textContent='YOUTUBE · LOADING';
- $('#mixNow').disabled=true;$('#fadeSeconds').disabled=true;$('#fadeLabel').textContent='OFF';$('#markers').style.display='none';
+ $('#mixNow').disabled=true;$('#fadeSeconds').disabled=true;$('#fadeLabel').textContent='OFF';$('#mixModeLabel').textContent='YOUTUBE MODE';$('#sourceLabel').textContent='♫  YOUTUBE PLAYER';$('#markers').style.display='none';setYouTubeButtonState(false);
  showYouTubeVisualizerNotice();updateDeckLabels();
 }
 async function playYouTubeEntry(entry){
