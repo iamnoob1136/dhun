@@ -92,6 +92,17 @@
    </div>
    <aside class="panel panel-pad"><div class="eyebrow">YOUTUBE DATA API</div><h3 style="margin:9px 0">Connect search</h3><p class="muted" style="font-size:11px;line-height:1.6">One YouTube Data API key is used for catalogue search. Pasting a video or playlist link works without a key.</p><input class="field" id="apiKeyInput" type="password" placeholder="Paste YouTube API key"><div class="hook-actions" style="margin-top:9px"><button class="btn small" id="saveApiKey">SAVE KEY</button><a class="chip" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">ENABLE API ↗</a></div><div class="divider"></div><div class="eyebrow">PASTE A LINK</div><input class="field" id="pasteYoutubeLink" placeholder="https://music.youtube.com/watch?..."><button class="btn" style="margin-top:8px;width:100%" id="addPastedLink">ADD TO QUEUE ↗</button><p class="muted" style="font-size:9px;line-height:1.5">Official YouTube player stays visible. Some videos may not allow embedding.</p></aside>
   </div>
+  <section class="section panel panel-pad" id="songRequestPanel">
+   <div class="section-head"><div><div class="eyebrow">MISSING A BANGER?</div><h2>Request a song.</h2><p>Send the song name and YouTube link for review.</p></div></div>
+   <div class="form-grid">
+    <div class="form-field"><label>SONG NAME + ARTIST</label><input class="field" id="requestTitle" placeholder="e.g. Kala Chashma, Badshah"></div>
+    <div class="form-field"><label>LANGUAGE</label><select class="field" id="requestLanguage"><option>Hindi</option><option>Punjabi</option><option>Marathi</option><option>English</option><option>Haryanvi</option><option>Bhojpuri</option><option>Tamil</option><option>Telugu</option><option>Other</option></select></div>
+    <div class="form-field full"><label>YOUTUBE LINK (OPTIONAL)</label><input class="field" id="requestYoutubeLink" placeholder="Paste a YouTube link"></div>
+    <div class="form-field"><label>WHICH SCENE?</label><select class="field" id="requestScene"></select></div>
+    <div class="form-field"><label>YOUR NOTE (OPTIONAL)</label><input class="field" id="requestNote" placeholder="Why should we add it?"></div>
+   </div>
+   <div class="hook-actions" style="margin-top:13px"><button class="btn" id="sendSongRequest">SEND REQUEST ↗</button><span class="muted" style="font-size:10px">Saved locally in this prototype; not sent to Bajao.</span></div>
+  </section>
  </section>
 
  <section id="playlistsView" class="view">
@@ -107,7 +118,7 @@
 
  <section id="profileView" class="view">
   <div class="view-head"><div class="eyebrow">YOUR DHUN</div><h1>Profile & settings</h1><p>Manage your listening preferences and local data.</p></div>
-  <div class="profile-box"><div class="eyebrow">LISTENING PROFILE</div><h3>Music keeps moving.</h3><p class="muted" style="font-size:11px;line-height:1.6">No account is needed to listen. Your language preferences, playlists and API key are stored locally in this browser.</p><div class="divider"></div><div class="hook-actions"><button class="btn secondary" id="profileLanguages">CHANGE LANGUAGES</button><button class="btn ghost" id="clearLocal">CLEAR LOCAL DATA</button><button class="btn ghost" id="exportLogs">DOWNLOAD SESSION JSON</button></div><div class="divider"></div><div class="eyebrow">SESSION TELEMETRY</div><div id="telemetrySummary" class="muted" style="font-size:11px;margin-top:8px">0 events logged</div><pre id="telemetryDump" class="hidden" style="white-space:pre-wrap;color:var(--muted);font-size:10px;max-height:250px;overflow:auto"></pre></div>
+  <div class="profile-box"><div class="eyebrow">LISTENING PROFILE</div><h3>Music keeps moving.</h3><p class="muted" style="font-size:11px;line-height:1.6">No account is needed to listen. Your language preferences, playlists and API key are stored locally in this browser.</p><div class="divider"></div><div class="hook-actions"><button class="btn secondary" id="profileLanguages">CHANGE LANGUAGES</button><button class="btn ghost" id="clearLocal">CLEAR LOCAL DATA</button><button class="btn ghost" id="exportLogs">DOWNLOAD SESSION JSON</button></div><div class="divider"></div><div class="eyebrow">FEEDBACK</div><h3>Help improve the mix.</h3><div class="hook-actions"><button class="btn secondary small" id="feedbackKeep">KEEP THIS VIBE</button><button class="btn ghost small" id="feedbackRemove">REMOVE / WRONG TRACK</button></div><input class="field" id="feedbackNote" placeholder="Wrong category? Something else to say?" style="margin-top:10px"><button class="btn small" id="sendFeedback" style="margin-top:8px">SEND FEEDBACK</button><div class="divider"></div><div class="eyebrow">SESSION TELEMETRY</div><div id="telemetrySummary" class="muted" style="font-size:11px;margin-top:8px">0 events logged</div><pre id="telemetryDump" class="hidden" style="white-space:pre-wrap;color:var(--muted);font-size:10px;max-height:250px;overflow:auto"></pre></div>
  </section>
 
  <footer class="section" style="border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--muted);font:9px var(--mono)"><span>DHUN · PARTY SCENES / BOLLYWOOD / PUNJABI / MARATHI</span><span>YOUTUBE PLAYBACK PROVIDED BY THE OFFICIAL EMBED PLAYER · <a href="https://www.youtube.com/" target="_blank" rel="noopener">YOUTUBE</a></span></footer>
@@ -325,6 +336,19 @@ function renderTelemetry(){
  $('#telemetryDump').textContent=JSON.stringify(state.events,null,2);
 }
 function downloadTelemetry(){const blob=new Blob([JSON.stringify({sessionStarted:new Date().toISOString(),events:state.events},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dhun-session.json';a.click();URL.revokeObjectURL(a.href)}
+$('#sendSongRequest').onclick=()=>{
+ const title=$('#requestTitle').value.trim(),link=$('#requestYoutubeLink').value.trim();
+ if(!title&&!link){notify('Enter a song name or YouTube link');return}
+ const target=link?parseYouTube(link):null;
+ if(link&&!target){notify('That YouTube link does not look valid');return}
+ const item={title:title||'YouTube request',link,language:$('#requestLanguage').value,scene:$('#requestScene').value,note:$('#requestNote').value.trim(),time:new Date().toISOString()};
+ const requests=JSON.parse(localStorage.getItem('dhun.copy.requests')||'[]');requests.push(item);localStorage.setItem('dhun.copy.requests',JSON.stringify(requests));
+ logEvent('song_request',{title:item.title,language:item.language,scene:item.scene});$('#requestTitle').value='';$('#requestYoutubeLink').value='';$('#requestNote').value='';notify('Request saved locally');
+};
+SCENES.forEach(s=>{const o=document.createElement('option');o.value=s.name;o.textContent=s.name;$('#requestScene').append(o)});
+$('#feedbackKeep').onclick=()=>{logEvent('feedback_keep',{track:currentEntry()?.title||''});notify('Feedback recorded locally')};
+$('#feedbackRemove').onclick=()=>{logEvent('feedback_remove',{track:currentEntry()?.title||''});notify('Removal feedback recorded locally')};
+$('#sendFeedback').onclick=()=>{const note=$('#feedbackNote').value.trim();if(!note){notify('Write a quick note first');return}logEvent('feedback_note',{note});$('#feedbackNote').value='';notify('Feedback saved locally')};
 $('#exportLogs').onclick=downloadTelemetry;
 $('#clearLocal').onclick=()=>{if(!confirm('Clear playlists, API key and language preferences stored in this browser?'))return;['dhun.copy.playlists','dhun.copy.apiKey','dhun.copy.languages'].forEach(k=>localStorage.removeItem(k));state.playlists=[];state.apiKey='';$('#apiKeyInput').value='';renderPlaylists();notify('Local DHUN data cleared')};
 function addPastedLink(){
@@ -374,8 +398,6 @@ $('#hostPartyTop').onclick=()=>go('party');
 $('#createParty').onclick=()=>{const code=Math.random().toString(36).slice(2,8).toUpperCase();$('#hostRoomCode').textContent=code;$('#hostRoomCode').classList.remove('hidden');$('#partyMessage').classList.remove('hidden');$('#partyMessage').textContent='Room '+code+' created on this device. Multi-device guest sync needs a realtime backend.';logEvent('party_host',{code});};
 $('#joinParty').onclick=()=>{const code=$('#joinCode').value.trim().toUpperCase();$('#partyMessage').classList.remove('hidden');$('#partyMessage').textContent=code.length===6?'Room code checked. A live room service is not connected in this prototype.':'Enter a valid 6-character code.';};
 $('#surpriseMe').addEventListener('click',()=>logEvent('surprise'));
-$('#addLinkOpen').addEventListener('click',()=>{$('#pasteYoutubeLink').focus()});
-$('#requestFromQueue').addEventListener('click',()=>{go('search');$('#searchPageInput').focus()});
 $('#hostPartyTop').addEventListener('click',()=>logEvent('host_party_open'));
 importSharedPlaylist();
 loadStored();
