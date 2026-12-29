@@ -360,6 +360,7 @@ function parseYouTubeTarget(input){
   const u=new URL(value),host=u.hostname.toLowerCase();
   const isYouTube=host==='youtu.be'||host.endsWith('.youtu.be')||host.includes('youtube.com')||host.includes('youtube-nocookie.com');
   if(!isYouTube)return null;
+  if(host==='youtu.be'){const shortId=u.pathname.split('/').filter(Boolean)[0]||'';if(/^[A-Za-z0-9_-]{11}$/.test(shortId))return {type:'video',id:shortId}}
   const videoId=u.searchParams.get('v');
   const listId=u.searchParams.get('list');
   if(videoId&&/^[A-Za-z0-9_-]{11}$/.test(videoId))return {type:'video',id:videoId,listId:listId||null};
