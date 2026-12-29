@@ -123,10 +123,10 @@ function normalizeWaveform(source,count=190){
  }
  return peaksOut;
 }
-async function loadAudiusWaveform(trackId){
+async function loadAudiusWaveform(trackId,key){
  const request=++waveformRequest;realWaveform=false;
  try{
-  const key=$('#audiusApiKey').value.trim();if(!key){draw();return}
+  key=key||$('#audiusApiKey').value.trim();if(!key){draw();return}
   const response=await fetch(AUDIUS_API+'/tracks/'+encodeURIComponent(trackId)+'/waveform',{headers:{'x-api-key':key}});
   if(!response.ok)throw new Error('No stored waveform');
   const payload=await response.json(),raw=payload.data?.peaks||[];
@@ -155,7 +155,7 @@ async function loadLocalWaveform(file){
 function loadWaveformForTrack(el,source){
  makePeaks();
  if(source?.type==='file')loadLocalWaveform(source.file);
- else if(el?.dataset.audiusId)loadAudiusWaveform(el.dataset.audiusId);
+ else if(el?.dataset.audiusId)loadAudiusWaveform(el.dataset.audiusId,el.dataset.audiusApiKey||$('#audiusApiKey').value.trim());
 }
 function draw(){let w=canvas.clientWidth,h=112,dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);let step=w/peaks.length,progress=current/duration;
  peaks.forEach((p,i)=>{let x=i*step+1,bh=p*80+8,y=(h-bh)/2;ctx.fillStyle=i/peaks.length<progress?'#d9ff55':'#59604d';ctx.globalAlpha=i/peaks.length<progress?1:.82;ctx.beginPath();ctx.roundRect(x,y,Math.max(2,step-2),bh/2,2);ctx.fill();ctx.beginPath();ctx.roundRect(x,y+bh/2+3,Math.max(2,step-2),bh/2,2);ctx.fill()});ctx.globalAlpha=1;
@@ -392,6 +392,8 @@ async function searchAudius(){
   });
  }catch(err){results.innerHTML='<div class="audius-empty">Could not search Audius. '+String(err.message||err).replace(/[<>]/g,'')+'</div>';toast('Audius search failed. Try again.')}
 }
+try{const savedAudiusKey=localStorage.getItem('dhun.audius.apiKey');if(savedAudiusKey)$('#audiusApiKey').value=savedAudiusKey}catch(e){}
+$('#audiusApiKey').addEventListener('change',()=>{try{localStorage.setItem('dhun.audius.apiKey',$('#audiusApiKey').value.trim())}catch(e){}});
 $('#audiusSearchBtn').onclick=searchAudius;
 $('#audiusQuery').addEventListener('keydown',e=>{if(e.key==='Enter')searchAudius()});
 </script>
