@@ -53,8 +53,8 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
  <section class="card player" id="player">
   <div class="player-head"><span class="section-label">NOW IN THE SPOTLIGHT</span><span class="pill">✳ MOMENT SELECTOR</span></div>
   <div class="track"><div class="art"></div><div><h2 id="trackTitle">Kala Chashma</h2><p id="trackArtist">Amar Arshi, Badshah, Neha Kakkar · Baar Baar Dekho</p></div><div class="track-meta">BOLLYWOOD HIT<br><span id="trackLength">03:07</span></div></div>
-  <div class="wave-wrap"><div class="wave-top"><span>TRACK WAVEFORM</span><span id="waveMode">FULL TRACK · DEMO VIEW</span></div><canvas class="wave" id="wave" height="112"></canvas><div class="markers" id="markers"><button class="marker active" data-time="0">Full track</button><button class="marker" data-time="48">Hook · 0:48</button><button class="marker" data-time="83">Verse · 1:23</button><button class="marker" data-time="135">Drop · 2:15</button></div><div class="timeline"><span id="elapsed">00:00</span><span id="total">03:07</span></div></div>
-  <div class="visual-wrap"><div class="wave-top"><span>LIVE GROOVE VISUALIZER</span><span id="visualState">WAITING FOR AUDIO</span></div><canvas id="visualizer" height="128"></canvas></div><div class="mix-controls"><span>CROSSFADE</span><input id="fadeSeconds" type="range" min="2" max="16" value="8"><b id="fadeLabel">8 SEC</b><span class="mix-mode">AUTO MIX</span></div><div class="controls"><div class="control-left"><button class="small" id="back" aria-label="Back 10 seconds">↶</button><button class="play" id="play" aria-label="Play">▶</button><button class="small" id="forward" aria-label="Forward 10 seconds">↷</button></div><span class="controls-note" id="status">LOAD A TRACK TO PLAY AUDIO</span><span class="controls-note">♫ &nbsp; LOCAL AUDIO</span></div>
+  <div class="wave-wrap"><div class="wave-top"><span>TRACK WAVEFORM</span><span id="waveMode">DJ SOURCE · AWAITING AUDIO</span></div><canvas class="wave" id="wave" height="112"></canvas><div class="markers" id="markers"><button class="marker active" data-time="0">Full track</button><button class="marker" data-time="48">Hook · 0:48</button><button class="marker" data-time="83">Verse · 1:23</button><button class="marker" data-time="135">Drop · 2:15</button></div><div class="timeline"><span id="elapsed">00:00</span><span id="total">03:07</span></div></div>
+  <div class="visual-wrap"><div class="wave-top"><span>LIVE GROOVE VISUALIZER</span><span id="visualState">WAITING FOR AUDIO</span></div><canvas id="visualizer" height="128"></canvas></div><div class="mix-controls"><span>CROSSFADE</span><input id="fadeSeconds" type="range" min="2" max="16" value="8"><b id="fadeLabel">8 SEC</b><span class="mix-mode">AUTO MIX</span></div><div class="controls"><div class="control-left"><button class="small" id="back" aria-label="Back 10 seconds">↶</button><button class="play" id="play" aria-label="Play">▶</button><button class="small" id="forward" aria-label="Forward 10 seconds">↷</button></div><span class="controls-note" id="status">LOAD A TRACK TO PLAY AUDIO</span><span class="controls-note">♫ &nbsp; MIXABLE AUDIO</span></div>
  </section>
  <aside class="card side"><div class="side-head"><h3>Tonight's rotation</h3><button class="textbtn" id="shuffle">SHUFFLE ↗</button></div><div class="queue" id="queue">
   <div class="song selected" data-title="Kala Chashma" data-artist="Amar Arshi, Badshah, Neha Kakkar" data-duration="187"><div class="thumb s1">K</div><div class="song-info"><b>Kala Chashma</b><small>Dance floor essential</small></div><span class="duration">3:07</span></div>
@@ -73,15 +73,53 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
 <audio id="audio" preload="auto"></audio><audio id="audio2" preload="auto"></audio>
 <script>
 const $=s=>document.querySelector(s), canvas=$('#wave'),ctx=canvas.getContext('2d');let audio=$('#audio'),standby=$('#audio2');const visual=$('#visualizer'),vctx=visual.getContext('2d');
-let duration=187,current=0,playing=false,raf=null,peaks=[],loaded=false,library=new Map(),currentSongElement=null,fadeStarted=false,audioCtx=null,analyser=null,freqData=null,visualRAF=null;
+let duration=187,current=0,playing=false,raf=null,peaks=[],loaded=false,realWaveform=false,waveformRequest=0,library=new Map(),currentSongElement=null,fadeStarted=false,audioCtx=null,analyser=null,freqData=null,visualRAF=null;
 const artworkCache=new Map();
 async function hydrateArtwork(el){if(!el)return;const title=el.dataset.title||'',artist=el.dataset.artist||'';const thumb=el.querySelector('.thumb');if(!thumb||thumb.querySelector('img'))return;const key=(title+'|'+artist).toLowerCase();if(artworkCache.has(key)){const url=artworkCache.get(key);if(url){const img=new Image();img.alt='';img.loading='lazy';img.src=url;thumb.textContent='';thumb.append(img)}return}try{const q=encodeURIComponent(title+' '+artist);const res=await fetch('https://itunes.apple.com/search?term='+q+'&entity=song&limit=5');if(!res.ok)throw new Error('Artwork lookup failed');const data=await res.json();let match=(data.results||[]).find(x=>(x.trackName||'').toLowerCase().includes(title.toLowerCase())||(title.toLowerCase().includes((x.trackName||'').toLowerCase())&&(x.artistName||'').toLowerCase().includes(artist.split(',')[0].trim().toLowerCase())))||(data.results||[])[0];let url=match?.artworkUrl100?.replace('100x100bb','600x600bb')||null;artworkCache.set(key,url);if(url){const img=new Image();img.alt='';img.loading='lazy';img.src=url;thumb.textContent='';thumb.append(img)}}catch(e){artworkCache.set(key,null)}}
 function hydrateQueueArtwork(){document.querySelectorAll('.song').forEach(hydrateArtwork)}
 function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function makePeaks(){peaks=Array.from({length:190},(_,i)=>{let x=i/190;return .12+Math.abs(Math.sin(i*.29)*Math.cos(i*.071))*.72+Math.random()*.14})}
+function makePeaks(){realWaveform=false;peaks=Array.from({length:190},(_,i)=>{return .12+Math.abs(Math.sin(i*.29)*Math.cos(i*.071))*.72+Math.random()*.14})}
+function normalizeWaveform(source,count=190){
+ const peaksOut=[];if(!Array.isArray(source)||!source.length)return peaksOut;
+ const loudest=Math.max(1,...source.map(v=>Number(v)||0));
+ for(let i=0;i<count;i++){
+  const start=Math.floor(i*source.length/count),end=Math.max(start+1,Math.floor((i+1)*source.length/count));
+  let peak=0;for(let j=start;j<end&&j<source.length;j++)peak=Math.max(peak,Number(source[j])||0);
+  peaksOut.push(Math.max(.04,Math.min(1,peak/loudest)));
+ }
+ return peaksOut;
+}
+async function loadAudiusWaveform(trackId){
+ const request=++waveformRequest;realWaveform=false;
+ try{
+  const response=await fetch(AUDIUS_API+'/tracks/'+encodeURIComponent(trackId)+'/waveform');
+  if(!response.ok)throw new Error('No stored waveform');
+  const payload=await response.json(),raw=payload.data?.peaks||[];
+  if(!raw.length)throw new Error('No waveform peaks');
+  const next=normalizeWaveform(raw);
+  if(request!==waveformRequest)return;
+  peaks=next;realWaveform=true;draw();
+ }catch(e){if(request===waveformRequest){realWaveform=false;draw()}}
+}
+async function loadLocalWaveform(file){
+ const request=++waveformRequest;realWaveform=false;
+ if(!file||file.size>12*1024*1024){draw();return}
+ let decoder;
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error('Audio decoding unavailable');
+  decoder=new Ctx();
+  const decoded=await decoder.decodeAudioData(await file.arrayBuffer());
+  if(decoded.duration>600)throw new Error('Track too long for preview decoding');
+  const channel=decoded.getChannelData(0),bucketSize=Math.max(1,Math.floor(channel.length/190)),next=[];
+  for(let i=0;i<190;i++){let max=0,start=i*bucketSize,end=Math.min(channel.length,start+bucketSize);for(let j=start;j<end;j++)max=Math.max(max,Math.abs(channel[j]));next.push(max)}
+  const norm=Math.max(.0001,...next);if(request!==waveformRequest)return;
+  peaks=next.map(v=>Math.max(.04,v/norm));realWaveform=true;draw();
+ }catch(e){if(request===waveformRequest){realWaveform=false;draw()}}
+ finally{if(decoder&&decoder.state!=='closed')try{await decoder.close()}catch(e){}}
+}
 function draw(){let w=canvas.clientWidth,h=112,dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);let step=w/peaks.length,progress=current/duration;
  peaks.forEach((p,i)=>{let x=i*step+1,bh=p*80+8,y=(h-bh)/2;ctx.fillStyle=i/peaks.length<progress?'#d9ff55':'#59604d';ctx.globalAlpha=i/peaks.length<progress?1:.82;ctx.beginPath();ctx.roundRect(x,y,Math.max(2,step-2),bh/2,2);ctx.fill();ctx.beginPath();ctx.roundRect(x,y+bh/2+3,Math.max(2,step-2),bh/2,2);ctx.fill()});ctx.globalAlpha=1;
- if(!loaded){ctx.fillStyle='#d9ff55';ctx.font='10px DM Mono';ctx.fillText('LOAD AN AUDIO FILE TO SEE ITS REAL WAVEFORM',12,105)}
+ if(!realWaveform){ctx.fillStyle='#d9ff55';ctx.font='10px DM Mono';ctx.fillText(loaded?'PREVIEW SHAPE · REAL PEAKS UNAVAILABLE':'LOAD OR STREAM AUDIO FOR REAL PEAKS',12,105)}
 }
 function setTime(t){current=Math.max(0,Math.min(duration,t));if(loaded)audio.currentTime=current;update()}
 function update(){let p=current/duration*100;$('#elapsed').textContent=fmt(current);$('#total').textContent=fmt(duration);$('#miniTime').textContent=fmt(current)+' / '+fmt(duration);$('#bar').style.width=p+'%';draw();document.querySelectorAll('.marker').forEach(m=>m.classList.toggle('active',Math.abs(Number(m.dataset.time)-current)<4))}
@@ -135,7 +173,22 @@ function setDeckSource(deck,source){
  deck.load();
 }
 function selectOrLoad(el){if(!el)return;if(!loadSong(el,false)){updateTrackUI(el);currentSongElement=el;loaded=false;audio.pause();$('#status').textContent='LOAD A PLAYABLE AUDIO SOURCE';duration=Number(el.dataset.duration)||180;current=0;update()}}
-function loadSong(el,autoplay=false){let source=resolveMediaSource(el);if(!source){toast('No playable audio source found for '+el.dataset.title);return false}if(currentSongElement)currentSongElement.classList.remove('selected');currentSongElement=el;el.classList.add('selected');updateTrackUI(el);audio.pause();standby.pause();setDeckSource(audio,source);audio.volume=1;loaded=true;fadeStarted=false;duration=Number(el.dataset.duration)||180;current=0;bindActiveDeck();audio.onloadedmetadata=()=>{duration=audio.duration||duration;update()};update();if(autoplay){setupAudioGraph();audioCtx?.resume();audio.play().then(()=>{playing=true;setPlayUI(true)}).catch(()=>toast('Tap play to start audio'))}return true}
+function loadSong(el,autoplay=false){
+ let source=resolveMediaSource(el);
+ if(!source){toast('No playable audio source found for '+el.dataset.title);return false}
+ if(currentSongElement)currentSongElement.classList.remove('selected');
+ currentSongElement=el;el.classList.add('selected');updateTrackUI(el);
+ audio.pause();standby.pause();setDeckSource(audio,source);audio.volume=1;
+ loaded=true;fadeStarted=false;duration=Number(el.dataset.duration)||180;current=0;
+ makePeaks();
+ if(source.type==='file')loadLocalWaveform(source.file);
+ else if(el.dataset.audiusId)loadAudiusWaveform(el.dataset.audiusId);
+ bindActiveDeck();
+ audio.onloadedmetadata=()=>{duration=audio.duration||duration;update()};
+ update();
+ if(autoplay){setupAudioGraph();audioCtx?.resume();audio.play().then(()=>{playing=true;setPlayUI(true)}).catch(()=>toast('Tap play to start audio'))}
+ return true;
+}
 function setPlayUI(on){$('#play').textContent=on?'Ⅱ':'▶';$('#miniPlay').textContent=on?'Ⅱ':'▶';$('#status').textContent=on?'GROOVE MODE · PLAYING':'PAUSED';$('#visualState').textContent=on?'LIVE AUDIO REACTIVE':'PAUSED'}
 function nextSong(){if(!currentSongElement)return null;return currentSongElement.nextElementSibling||$('#queue').firstElementChild}
 function beginCrossfade(){let next=nextSong();if(!next)return;let source=resolveMediaSource(next);if(!source){$('#status').textContent='NEXT TRACK NOT LOADED';return}fadeStarted=true;setDeckSource(standby,source);standby.volume=0;standby.currentTime=0;standby.play().then(()=>{setupAudioGraph();audioCtx?.resume();let start=performance.now(),ms=Number($('#fadeSeconds').value)*1000,old=audio,newer=standby;function ramp(now){let p=Math.min(1,(now-start)/ms);old.volume=Math.cos(p*Math.PI/2);newer.volume=Math.sin(p*Math.PI/2);if(p<1){requestAnimationFrame(ramp)}else{old.pause();old.volume=1;newer.volume=1;audio=standby;standby=old;currentSongElement.classList.remove('selected');currentSongElement=next;currentSongElement.classList.add('selected');updateTrackUI(next);duration=audio.duration||Number(next.dataset.duration)||180;current=audio.currentTime;fadeStarted=false;bindActiveDeck();$('#status').textContent='SMOOTH TRANSITION';update()}}requestAnimationFrame(ramp)}).catch(()=>{fadeStarted=false;toast('Could not start the next track. Check stream access or CORS.')})}
@@ -206,8 +259,8 @@ async function searchAudius(){
    const seconds=Number(track.duration)||180;
    const stream=AUDIUS_API+'/tracks/'+encodeURIComponent(track.id)+'/stream'+(key?'?api_key='+encodeURIComponent(key):'');
    const row=document.createElement('div');row.className='audius-result song';
-   row.dataset.title=title;row.dataset.artist=artist;row.dataset.duration=seconds;row.dataset.streamUrl=stream;row.dataset.provider='AUDIUS';
-   const art=track.artwork?.['150x150']||track.artwork?.['480x480']||'';
+   row.dataset.title=title;row.dataset.artist=artist;row.dataset.duration=seconds;row.dataset.streamUrl=stream;row.dataset.provider='AUDIUS';row.dataset.audiusId=track.id;
+   const art=track.artwork?.['_150x150']||track.artwork?.['_480x480']||track.artwork?.['150x150']||track.artwork?.['480x480']||'';
    const img=document.createElement('img');img.alt='';img.loading='lazy';if(art)img.src=art;
    const info=document.createElement('div');info.className='audius-result-info';
    const b=document.createElement('b');b.textContent=title;
@@ -216,7 +269,7 @@ async function searchAudius(){
    const link=document.createElement('a');let permalink=track.permalink||'';link.href=permalink.startsWith('http')?permalink:(permalink?('https://audius.co'+(permalink.startsWith('/')?'':'/')+permalink):'https://audius.co');link.target='_blank';link.rel='noopener';link.textContent='SOURCE ↗';
    link.addEventListener('click',e=>e.stopPropagation());
    row.append(img,info,link);
-   row.onclick=()=>{const existing=[...document.querySelectorAll('#queue .song')].find(x=>x.dataset.streamUrl===stream);if(existing){selectOrLoad(existing);return}const qrow=document.createElement('div');qrow.className='song';qrow.dataset.title=title;qrow.dataset.artist=artist;qrow.dataset.duration=seconds;qrow.dataset.streamUrl=stream;qrow.dataset.provider='AUDIUS';const th=document.createElement('div');th.className='thumb';if(art){const im=document.createElement('img');im.src=art;im.alt='';th.append(im)}else th.textContent=title[0]||'♪';const si=document.createElement('div');si.className='song-info';const bb=document.createElement('b');bb.textContent=title;const ss=document.createElement('small');ss.textContent=artist+' · Audius';si.append(bb,ss);const dur=document.createElement('span');dur.className='duration';dur.textContent=fmt(seconds);qrow.append(th,si,dur);qrow.onclick=()=>selectOrLoad(qrow);$('#queue').append(qrow);selectOrLoad(qrow);toast('Added to rotation · Audius stream')};
+   row.onclick=()=>{const existing=[...document.querySelectorAll('#queue .song')].find(x=>x.dataset.streamUrl===stream);if(existing){selectOrLoad(existing);return}const qrow=document.createElement('div');qrow.className='song';qrow.dataset.title=title;qrow.dataset.artist=artist;qrow.dataset.duration=seconds;qrow.dataset.streamUrl=stream;qrow.dataset.provider='AUDIUS';qrow.dataset.audiusId=track.id;const th=document.createElement('div');th.className='thumb';if(art){const im=document.createElement('img');im.src=art;im.alt='';th.append(im)}else th.textContent=title[0]||'♪';const si=document.createElement('div');si.className='song-info';const bb=document.createElement('b');bb.textContent=title;const ss=document.createElement('small');ss.textContent=artist+' · Audius';si.append(bb,ss);const dur=document.createElement('span');dur.className='duration';dur.textContent=fmt(seconds);qrow.append(th,si,dur);qrow.onclick=()=>selectOrLoad(qrow);$('#queue').append(qrow);selectOrLoad(qrow);toast('Added to rotation · Audius stream')};
    results.append(row);
   });
  }catch(err){results.innerHTML='<div class="audius-empty">Could not search Audius. '+String(err.message||err).replace(/[<>]/g,'')+'</div>';toast('Audius search failed. Try again.')}
