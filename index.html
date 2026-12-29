@@ -39,11 +39,11 @@ input[type=file]{display:none}.toast{position:fixed;right:24px;bottom:80px;backg
 </header>
 <div class="yt-source"><span class="yt-label">YOUTUBE VIDEO</span><input id="youtubeUrl" type="url" placeholder="Paste a YouTube video link or video ID" aria-label="YouTube video URL"><button id="loadYoutube" type="button">PLAY ON YOUTUBE ↗</button></div><div class="yt-panel" id="youtubePanel"><iframe id="youtubeFrame" title="YouTube player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="yt-note">YouTube playback stays inside the official video player. Its audio cannot be extracted into DHUN's mixer. Use Audius or local audio for real crossfade and the live audio analyser.</div></div>
 <section class="audius-source card">
- <div class="audius-head"><div><div class="eyebrow">DJ AUDIO SOURCE / OPEN CATALOG</div><h3>Find tracks you can actually mix.</h3><p>Search Audius creator uploads. Streamable results load into DHUN’s real audio decks, crossfade and live analyser.</p></div><span class="audius-badge">WEB AUDIO READY</span></div>
+ <div class="audius-head"><div><div class="eyebrow">DJ AUDIO SOURCE / OPEN CATALOG</div><h3>Find tracks that support the DJ deck.</h3><p>Search Audius creator uploads. Streamable results load into DHUN’s real audio decks, crossfade and live analyser.</p></div><span class="audius-badge">WEB AUDIO READY</span></div>
  <div class="audius-search"><input id="audiusQuery" type="search" placeholder="Search tracks or artists — try Bollywood remix"><button id="audiusSearchBtn" type="button">SEARCH AUDIO ↗</button></div>
  <div class="audius-key-row"><input id="audiusApiKey" type="text" autocomplete="off" placeholder="Optional: Audius API key for higher rate limits"><a href="https://audius.co/settings" target="_blank" rel="noopener">GET FREE API KEY ↗</a></div>
  <div id="audiusResults" class="audius-results"><div class="audius-empty">Search Audius to add creator-uploaded audio to Tonight’s rotation.</div></div>
- <div class="audius-foot">Audius tracks are creator-distributed uploads; official Bollywood catalogue coverage is not guaranteed. Track attribution links are shown with every result. YouTube remains available below as an embedded video, but YouTube audio cannot be extracted into the mixer.</div>
+ <div class="audius-foot">Audius is a creator-uploaded catalogue, not a licensed Bollywood replacement. Availability, stream permissions and cross-origin audio analysis vary by track. Attribution links are shown with each result. YouTube remains available as an official embedded video, separate from the mixer.</div>
 </section>
 <section class="hero">
  <div><div class="eyebrow">A new way to hear the hits</div><h1>Skip to the <i>feeling.</i></h1><p>Full tracks, unforgettable hooks, and the moments that make everyone get up. Your music, your moment.</p></div>
@@ -195,7 +195,7 @@ function setDeckSource(deck,source){
  else{deck.removeAttribute('crossorigin');deck._objectUrl=URL.createObjectURL(source.file);deck.src=deck._objectUrl}
  deck.load();
 }
-function selectOrLoad(el){if(!el)return;if(!loadSong(el,false)){if(currentSongElement)currentSongElement.classList.remove('selected');currentSongElement=el;el.classList.add('selected');loaded=false;audio.pause();standby.pause();updateTrackUI(el);$('#status').textContent='LOAD A PLAYABLE AUDIO SOURCE';duration=Number(el.dataset.duration)||180;current=0;update();updateDeckLabels()}}
+function selectOrLoad(el){if(!el)return;if(!loadSong(el,false)){if(currentSongElement)currentSongElement.classList.remove('selected');currentSongElement=el;el.classList.add('selected');loaded=false;audio.pause();standby.pause();playing=false;fadeStarted=false;setPlayUI(false);updateTrackUI(el);$('#status').textContent='LOAD A PLAYABLE AUDIO SOURCE';duration=Number(el.dataset.duration)||180;current=0;update();updateDeckLabels()}}
 function loadSong(el,autoplay=false){
  let source=resolveMediaSource(el);
  if(!source){toast('No playable audio source found for '+el.dataset.title);return false}
@@ -244,7 +244,24 @@ const DHUN_PARTY_MIX=[
  {title:'London Thumakda',artist:'Labh Janjua, Sonu Kakkar, Neha Kakkar',duration:211},
  {title:'Gallan Goodiyaan',artist:'Yashita Sharma, Manish Kumar Tipu, Farhan Akhtar, Shankar Mahadevan, Sukhwinder Singh',duration:285}
 ];
-function loadCuratedMix(){const q=$('#queue');q.innerHTML='';DHUN_PARTY_MIX.forEach((t,i)=>{let el=document.createElement('div');el.className='song'+(i===0?' selected':'');el.dataset.title=t.title;el.dataset.artist=t.artist;el.dataset.duration=t.duration;let thumb=document.createElement('div');thumb.className='thumb '+['s1','s2','s3','s4'][i%4];thumb.textContent=t.title[0];let info=document.createElement('div');info.className='song-info';let b=document.createElement('b');b.textContent=t.title;let sm=document.createElement('small');sm.textContent=t.artist;info.append(b,sm);let d=document.createElement('span');d.className='duration';d.textContent=fmt(t.duration);el.append(thumb,info,d);el.onclick=()=>{if(!loadSong(el,false)){updateTrackUI(el);currentSongElement=el;loaded=false;audio.pause();$('#status').textContent='LOAD MATCHING AUDIO FILES';duration=Number(el.dataset.duration)||180;current=0;update()}};q.append(el);hydrateArtwork(el)});currentSongElement=q.firstElementChild;updateTrackUI(currentSongElement);if(!loadSong(currentSongElement,false))$('#status').textContent='LOAD MATCHING AUDIO FILES';toast('DHUN Party Mix loaded · 14 tracks');}
+function loadCuratedMix(){
+ const q=$('#queue');q.innerHTML='';
+ DHUN_PARTY_MIX.forEach((t,i)=>{
+  const el=document.createElement('div');el.className='song';
+  el.dataset.title=t.title;el.dataset.artist=t.artist;el.dataset.duration=t.duration;
+  const thumb=document.createElement('div');thumb.className='thumb '+['s1','s2','s3','s4'][i%4];thumb.textContent=t.title[0];
+  const info=document.createElement('div');info.className='song-info';
+  const b=document.createElement('b');b.textContent=t.title;
+  const sm=document.createElement('small');sm.textContent=t.artist;
+  info.append(b,sm);
+  const d=document.createElement('span');d.className='duration';d.textContent=fmt(t.duration);
+  el.append(thumb,info,d);q.append(el);hydrateArtwork(el);
+ });
+ audio.pause();standby.pause();loaded=false;playing=false;fadeStarted=false;
+ currentSongElement=null;setPlayUI(false);
+ if(q.firstElementChild)selectOrLoad(q.firstElementChild);
+ toast('DHUN Party Mix loaded · 14 tracks');
+}
 function parseCSV(text){
  const rows=[];let row=[],cell='',quoted=false;
  for(let i=0;i<text.length;i++){
@@ -259,9 +276,52 @@ function parseCSV(text){
  return rows;
 }
 function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
-function importPlaylist(file){let reader=new FileReader();reader.onload=()=>{let rows=parseCSV(reader.result);if(rows.length<2){toast('That CSV looks empty.');return}let heads=rows[0].map(norm);let find=names=>heads.findIndex(h=>names.some(n=>h.includes(n)));let ti=find(['trackname','song','title','track']),ai=find(['artistname','artist','artists']),bi=find(['bpm','tempo']),ei=find(['energy']),di=find(['durationms','duration']);if(ti<0){toast('Could not find a track name column.');return}let tracks=rows.slice(1).map(r=>({title:r[ti]||'Untitled',artist:ai>=0?r[ai]||'Unknown artist':'Imported playlist',bpm:bi>=0?Number(r[bi]):NaN,energy:ei>=0?Number(r[ei]):NaN,duration:di>=0?(Number(r[di])>1000?Math.round(Number(r[di])/1000):Number(r[di])):0})).filter(x=>x.title.trim());let hasMix=tracks.some(x=>Number.isFinite(x.bpm))||tracks.some(x=>Number.isFinite(x.energy));if(hasMix){tracks.sort((a,b)=>{let av=(Number.isFinite(a.energy)?a.energy*100:0)+(Number.isFinite(a.bpm)?a.bpm*.12:0),bv=(Number.isFinite(b.energy)?b.energy*100:0)+(Number.isFinite(b.bpm)?b.bpm*.12:0);return av-bv})}$('#queue').innerHTML='';tracks.forEach((t,i)=>{let el=document.createElement('div');el.className='song'+(i===0?' selected':'');el.dataset.title=t.title;el.dataset.artist=t.artist;el.dataset.duration=t.duration||180;let thumb=document.createElement('div');thumb.className='thumb '+['s1','s2','s3','s4'][i%4];thumb.textContent=t.title.trim()[0]?.toUpperCase()||'♪';let info=document.createElement('div');info.className='song-info';let b=document.createElement('b');b.textContent=t.title;let sm=document.createElement('small');sm.textContent=t.artist+(Number.isFinite(t.bpm)?' · '+Math.round(t.bpm)+' BPM':'');info.append(b,sm);let dur=document.createElement('span');dur.className='duration';dur.textContent=t.duration?fmt(t.duration):'—';el.append(thumb,info,dur);el.onclick=()=>{if(!loadSong(el,false)){updateTrackUI(el);currentSongElement=el;loaded=false;audio.pause();$('#status').textContent='LOAD MATCHING AUDIO FILES';duration=Number(el.dataset.duration)||180;current=0;update()}};$('#queue').append(el);hydrateArtwork(el)});toast('Imported '+tracks.length+' tracks'+(hasMix?' · arranged using available mix data':' · original order kept'));};reader.readAsText(file)}
+function importPlaylist(file){
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const rows=parseCSV(reader.result);
+  if(rows.length<2){toast('That CSV looks empty.');return}
+  const heads=rows[0].map(norm);
+  const find=names=>heads.findIndex(h=>names.some(n=>h.includes(n)));
+  const ti=find(['trackname','song','title','track']),ai=find(['artistname','artist','artists']),bi=find(['bpm','tempo']),ei=find(['energy']),di=find(['durationms','duration']);
+  if(ti<0){toast('Could not find a track name column.');return}
+  const tracks=rows.slice(1).map(r=>({
+   title:r[ti]||'Untitled',
+   artist:ai>=0?r[ai]||'Unknown artist':'Imported playlist',
+   bpm:bi>=0?Number(r[bi]):NaN,
+   energy:ei>=0?Number(r[ei]):NaN,
+   duration:di>=0?(Number(r[di])>1000?Math.round(Number(r[di])/1000):Number(r[di])):0
+  })).filter(x=>x.title.trim());
+  if(!tracks.length){toast('No tracks found in this CSV.');return}
+  const hasMix=tracks.some(x=>Number.isFinite(x.bpm))||tracks.some(x=>Number.isFinite(x.energy));
+  if(hasMix)tracks.sort((a,b)=>{
+   const av=(Number.isFinite(a.energy)?a.energy*100:0)+(Number.isFinite(a.bpm)?a.bpm*.12:0);
+   const bv=(Number.isFinite(b.energy)?b.energy*100:0)+(Number.isFinite(b.bpm)?b.bpm*.12:0);
+   return av-bv;
+  });
+  const q=$('#queue');q.innerHTML='';
+  tracks.forEach((t,i)=>{
+   const el=document.createElement('div');el.className='song';
+   el.dataset.title=t.title;el.dataset.artist=t.artist;el.dataset.duration=t.duration||180;
+   const thumb=document.createElement('div');thumb.className='thumb '+['s1','s2','s3','s4'][i%4];thumb.textContent=t.title.trim()[0]?.toUpperCase()||'♪';
+   const info=document.createElement('div');info.className='song-info';
+   const b=document.createElement('b');b.textContent=t.title;
+   const sm=document.createElement('small');sm.textContent=t.artist+(Number.isFinite(t.bpm)?' · '+Math.round(t.bpm)+' BPM':'');
+   info.append(b,sm);
+   const dur=document.createElement('span');dur.className='duration';dur.textContent=t.duration?fmt(t.duration):'—';
+   el.append(thumb,info,dur);q.append(el);hydrateArtwork(el);
+  });
+  audio.pause();standby.pause();loaded=false;playing=false;fadeStarted=false;currentSongElement=null;setPlayUI(false);
+  if(q.firstElementChild)selectOrLoad(q.firstElementChild);
+  toast('Imported '+tracks.length+' tracks'+(hasMix?' · arranged using available mix data':' · original order kept'));
+ };
+ reader.readAsText(file);
+}
 
-document.querySelectorAll('#queue .song').forEach(s=>s.onclick=()=>selectOrLoad(s));
+$('#queue').addEventListener('click',e=>{
+ const song=e.target.closest('.song');
+ if(song&&$('#queue').contains(song))selectOrLoad(song);
+});
 $('#playlistFile').onchange=e=>{if(e.target.files[0])importPlaylist(e.target.files[0]);e.target.value=''};$('#curatedMix').onclick=loadCuratedMix;
 $('#shuffle').onclick=()=>{let songs=[...document.querySelectorAll('#queue .song')];songs.sort(()=>Math.random()-.5);songs.forEach(s=>$('#queue').appendChild(s));updateDeckLabels();toast('Rotation shuffled.')};
 window.addEventListener('resize',draw);makePeaks();draw();update();updateDeckLabels();hydrateQueueArtwork();
@@ -296,7 +356,7 @@ async function searchAudius(){
    const link=document.createElement('a');let permalink=track.permalink||'';link.href=permalink.startsWith('http')?permalink:(permalink?('https://audius.co'+(permalink.startsWith('/')?'':'/')+permalink):'https://audius.co');link.target='_blank';link.rel='noopener';link.textContent='SOURCE ↗';
    link.addEventListener('click',e=>e.stopPropagation());
    row.append(img,info,link);
-   row.onclick=()=>{const existing=[...document.querySelectorAll('#queue .song')].find(x=>x.dataset.streamUrl===stream);if(existing){selectOrLoad(existing);return}const qrow=document.createElement('div');qrow.className='song';qrow.dataset.title=title;qrow.dataset.artist=artist;qrow.dataset.duration=seconds;qrow.dataset.streamUrl=stream;qrow.dataset.provider='AUDIUS';qrow.dataset.audiusId=track.id;const th=document.createElement('div');th.className='thumb';if(art){const im=document.createElement('img');im.src=art;im.alt='';th.append(im)}else th.textContent=title[0]||'♪';const si=document.createElement('div');si.className='song-info';const bb=document.createElement('b');bb.textContent=title;const ss=document.createElement('small');ss.textContent=artist+' · Audius';si.append(bb,ss);const dur=document.createElement('span');dur.className='duration';dur.textContent=fmt(seconds);qrow.append(th,si,dur);qrow.onclick=()=>selectOrLoad(qrow);$('#queue').append(qrow);selectOrLoad(qrow);toast('Added to rotation · Audius stream')};
+   row.onclick=()=>{const existing=[...document.querySelectorAll('#queue .song')].find(x=>x.dataset.streamUrl===stream);if(existing){selectOrLoad(existing);return}const qrow=document.createElement('div');qrow.className='song';qrow.dataset.title=title;qrow.dataset.artist=artist;qrow.dataset.duration=seconds;qrow.dataset.streamUrl=stream;qrow.dataset.provider='AUDIUS';qrow.dataset.audiusId=track.id;const th=document.createElement('div');th.className='thumb';if(art){const im=document.createElement('img');im.src=art;im.alt='';th.append(im)}else th.textContent=title[0]||'♪';const si=document.createElement('div');si.className='song-info';const bb=document.createElement('b');bb.textContent=title;const ss=document.createElement('small');ss.textContent=artist+' · Audius';si.append(bb,ss);const dur=document.createElement('span');dur.className='duration';dur.textContent=fmt(seconds);qrow.append(th,si,dur);$('#queue').append(qrow);selectOrLoad(qrow);toast('Added to rotation · Audius stream')};
    results.append(row);
   });
  }catch(err){results.innerHTML='<div class="audius-empty">Could not search Audius. '+String(err.message||err).replace(/[<>]/g,'')+'</div>';toast('Audius search failed. Try again.')}
